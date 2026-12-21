@@ -36,7 +36,7 @@ A Lean 4 formalization of:
 | **Lemma 3.1** (`[BCD17, Lem. 5]`) | Viscosity derivatives of $\lambda_1$ (off-diagonal & Hessian) via swap/Givens polarization | `lemma_3_1_bcd` | `CrtViscosity/Geometry/SubtraceViscosity.lean` |
 | **Lemma 3.2** (`BCD-extension lemma`) | Viscosity derivatives of the $m$-th subtrace $G_m = \lambda_1 + \dots + \lambda_m$ | `lemma_3_2_subtrace_viscosity` | `CrtViscosity/Geometry/SubtraceViscosity.lean` |
 | **Corollary 3.3** (`nabla-alpha`) | Vanishing of $\nabla \alpha$ on $\ker \alpha$ and scalar identity on the $m$-th eigenspace | `corollary_3_3_nabla_alpha` | `CrtViscosity/Geometry/SubtraceViscosity.lean` |
-| **Theorem 3.4** (`viscosity`) | Linear differential inequality $F^{ij}\xi_{;ij} \le c(\xi + \|\nabla\xi\|)$ for $G_m$ | `theorem_3_4_viscosity_inequality` | `CrtViscosity/CRT/NonHomogeneousCRT.lean` |
+| **Theorem 3.4** (`viscosity`) | Linear differential inequality $F^{ij}\xi_{;ij} \le c(\xi + \lVert\nabla\xi\rVert)$ for $G_m$ | `theorem_3_4_viscosity_inequality` | `CrtViscosity/CRT/NonHomogeneousCRT.lean` |
 | **Theorem 1.5** (`CRT`) | **Main Non-Homogeneous Constant Rank Theorem** (by induction on $m$) | `theorem_1_5_nonhomogeneous_crt` | `CrtViscosity/CRT/NonHomogeneousCRT.lean` |
 | **Assumption 2.1 & Eq. (2.1)** | Andrews' inverse-concavity inequality $\Psi^{ij,kl}\eta_{ij}\eta_{kl} + 2\Psi^{ik}\beta^{jl}\eta_{ij}\eta_{kl} \ge \frac{2}{\Psi}(\Psi^{ij}\eta_{ij})^2$ and power-$k$ extension | `HomogeneousCurvatureFn`, `andrews_inverse_concavity`, `power_inverse_concavity` | `CrtViscosity/Curvature/InverseConcave.lean` |
 | **Theorem 1.2** (`[CGM07, Thm. 1.4]`) | **Homogeneous Constant Rank Theorem** ($\Psi(\alpha, g) = f > 0$, $\nabla^2 f^{-1} + \tau f^{-1} g \ge 0$) | `theorem_1_2_homogeneous_crt` | `CrtViscosity/Applications/ConstantRankApps.lean` |
@@ -45,7 +45,7 @@ A Lean 4 formalization of:
 | **Theorem 2.4** (`non-homogeneous-appl`) | **Non-Homogeneous Curvature Problem** $\sum_{k=1}^\ell \psi_k \sigma_k(\alpha) = \phi$ on $\mathbb{S}^n$ + full rank for $r_{\mathbb{S}^n}[s]$ | `theorem_2_4_nonhomogeneous_curvature`, `theorem_2_4_sphere_full_rank` | `CrtViscosity/Applications/ConstantRankApps.lean` |
 | **Theorem 2.5** (`thm:hypersurface`) | **Spaceform Hypersurfaces** $\Psi(\kappa) = f(x, s, \nu)$ (Riemannian & Lorentzian, Gauss equation) | `theorem_2_5_spaceform_hypersurface` | `CrtViscosity/Applications/ConstantRankApps.lean` |
 | **Corollary 2.6** | **Curvature Measures Type Equations** in $\mathbb{R}^{n+1}$ (strict convexity $h > 0$) | `corollary_2_6_curvature_measures` | `CrtViscosity/Applications/ConstantRankApps.lean` |
-| Non-vacuity instances | Concrete instantiations of `RiemannianManifold` ($\mathbb{R}^n$), `CurvatureCone` ($\Gamma_1$), and `HomogeneousCurvatureFn` ($\operatorname{tr}$) | `euclideanRiemannianManifold`, `traceCone`, `traceCurvatureFn` | `CrtViscosity/Geometry/ConcreteInstances.lean` |
+| Non-vacuity instances | Concrete instantiations of `RiemannianManifold` ($\mathbb{R}^n$), `CurvatureCone` ($\Gamma_1$), and `HomogeneousCurvatureFn` ($\mathrm{tr}$) | `euclideanRiemannianManifold`, `traceCone`, `traceCurvatureFn` | `CrtViscosity/Geometry/ConcreteInstances.lean` |
 
 ---
 
@@ -70,7 +70,7 @@ Because Mathlib `v4.37.0` does not yet provide a library of Riemannian Levi-Civi
   - `SmoothSymTensor` and `IsCodazzi` (second-order Peano expansions along geodesics and the Ricci commutation identity for Codazzi tensors).
   - `PointwiseCurvatureFn` and `HomogeneousCurvatureFn` (smoothness, ellipticity, Euler homogeneity, and 2D inverse-convexity ray of curvature operators such as $\sigma_k^{1/k}$ on $\Gamma_k$).
   - Standard external citations invoked in the paper: the principal-direction derivative bound `[BIS6, p. 15]` in Theorem 2.5, and the existence of an elliptic point on a compact hypersurface in $\mathbb{R}^{n+1}$ in Corollary 2.6.
-  - **Non-vacuity:** [`ConcreteInstances.lean`](CrtViscosity/Geometry/ConcreteInstances.lean) instantiates `RiemannianManifold` for Euclidean space $\mathbb{R}^n$, `CurvatureCone` for $\Gamma_1$, and `HomogeneousCurvatureFn` for $\Psi(A) = \operatorname{tr}(A)$ directly from Mathlib without any axioms or `sorry`s.
+  - **Non-vacuity:** [`ConcreteInstances.lean`](CrtViscosity/Geometry/ConcreteInstances.lean) instantiates `RiemannianManifold` for Euclidean space $\mathbb{R}^n$, `CurvatureCone` for $\Gamma_1$, and `HomogeneousCurvatureFn` for $\Psi(A) = \mathrm{tr}(A)$ directly from Mathlib without any axioms or `sorry`s.
 
 ### 3. Proof Simplification in Theorem 3.4 (Subcase $m \ge 2, \lambda_m > 0$)
 In the paper's proof of Theorem 3.4, all subtrace inequalities for $1 \le q \le m$ are summed together. In the Lean formalization, keeping only $q = m$ and $q = m - 1$ already suffices (since $D_{m-1} = m - 1$ when $\lambda_1 = \dots = \lambda_{m-1} = 0 < \lambda_m$, and $m + (m - 1) \le m^2$ for $m \ge 2$), producing the exact same negative quadratic absorption term $-2 \lambda_F \sum_{b < m-1} \sum_{m-1 \le c < D_m} (\alpha_{bc;a})^2 / \xi$ for Young's inequality.
