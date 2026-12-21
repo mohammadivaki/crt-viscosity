@@ -1,0 +1,106 @@
+paper:
+  title: "Constant rank theorems for curvature problems via a viscosity approach"
+  authors:
+    - "Paul Bryan"
+    - "Mohammad N. Ivaki"
+    - "Julian Scheuer"
+  arxiv_id: "2012.03867"
+  arxiv_version: "2012.03867v2"
+  journal: "Calculus of Variations and Partial Differential Equations"
+  volume: 62
+  article: 98
+  year: 2023
+  doi: "10.1007/s00526-023-02442-5"
+
+formalization:
+  lean_version: "leanprover/lean4:v4.37.0"
+  mathlib_rev: "v4.37.0"
+  library: "CrtViscosity"
+  source_lines: 7645
+  sorry_count: 0
+  admit_count: 0
+  custom_axioms: []
+  axioms_used:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+  verification_command: "lake build CrtViscosity && lake env lean Verify.lean"
+
+results:
+  - paper_ref: "Eq. (3.7) (Ky Fan minimum principle)"
+    declarations:
+      - "CrtViscosity.subtrace_le_gram_inv_trace"
+      - "CrtViscosity.subtrace_eq_sum_sortedBasis"
+    file: "CrtViscosity/LinearAlgebra/Subtrace.lean"
+  - paper_ref: "1D Gram-matrix viscosity calculus"
+    declarations:
+      - "CrtViscosity.subtrace_viscosity_1d"
+    file: "CrtViscosity/LinearAlgebra/GramCalculus.lean"
+  - paper_ref: "Hopf viscosity strong maximum principle [Bardi1999]"
+    declarations:
+      - "CrtViscosity.viscosity_smp_euclidean"
+      - "CrtViscosity.viscosity_smp_manifold"
+    file: "CrtViscosity/PDE/ViscositySMP.lean"
+  - paper_ref: "Lemma 3.1 [BCD17, Lem. 5]"
+    declarations:
+      - "CrtViscosity.lemma_3_1_bcd"
+    file: "CrtViscosity/Geometry/SubtraceViscosity.lean"
+  - paper_ref: "Lemma 3.2 (Subtrace viscosity extension)"
+    declarations:
+      - "CrtViscosity.lemma_3_2_subtrace_viscosity"
+    file: "CrtViscosity/Geometry/SubtraceViscosity.lean"
+  - paper_ref: "Corollary 3.3 (nabla-alpha)"
+    declarations:
+      - "CrtViscosity.corollary_3_3_nabla_alpha"
+    file: "CrtViscosity/Geometry/SubtraceViscosity.lean"
+  - paper_ref: "Theorem 3.4 (Viscosity differential inequality)"
+    declarations:
+      - "CrtViscosity.theorem_3_4_viscosity_inequality"
+    file: "CrtViscosity/CRT/NonHomogeneousCRT.lean"
+  - paper_ref: "Theorem 1.5 (Non-homogeneous CRT)"
+    declarations:
+      - "CrtViscosity.theorem_1_5_nonhomogeneous_crt"
+    file: "CrtViscosity/CRT/NonHomogeneousCRT.lean"
+  - paper_ref: "Assumption 2.1 & Eq. (2.1) (Andrews inverse concavity)"
+    declarations:
+      - "CrtViscosity.HomogeneousCurvatureFn"
+      - "CrtViscosity.andrews_inverse_concavity"
+      - "CrtViscosity.power_inverse_concavity"
+    file: "CrtViscosity/Curvature/InverseConcave.lean"
+  - paper_ref: "Theorem 1.2 (Homogeneous CRT [CGM07, Thm. 1.4])"
+    declarations:
+      - "CrtViscosity.theorem_1_2_homogeneous_crt"
+    file: "CrtViscosity/Applications/ConstantRankApps.lean"
+  - paper_ref: "Theorem 2.2 (Lp-Christoffel-Minkowski on H^n and S^n)"
+    declarations:
+      - "CrtViscosity.theorem_2_2_lp_christoffel_minkowski"
+      - "CrtViscosity.theorem_2_2_sphere_full_rank"
+    file: "CrtViscosity/Applications/ConstantRankApps.lean"
+  - paper_ref: "Theorem 1.1 (Guan-Ma full rank theorem on S^n)"
+    declarations:
+      - "CrtViscosity.theorem_1_1_guan_ma_christoffel_minkowski"
+    file: "CrtViscosity/Applications/ConstantRankApps.lean"
+  - paper_ref: "Theorem 2.4 (Non-homogeneous sum_k psi_k sigma_k = phi on S^n)"
+    declarations:
+      - "CrtViscosity.theorem_2_4_nonhomogeneous_curvature"
+      - "CrtViscosity.theorem_2_4_sphere_full_rank"
+    file: "CrtViscosity/Applications/ConstantRankApps.lean"
+  - paper_ref: "Theorem 2.5 (Spaceform hypersurfaces)"
+    declarations:
+      - "CrtViscosity.theorem_2_5_spaceform_hypersurface"
+    file: "CrtViscosity/Applications/ConstantRankApps.lean"
+  - paper_ref: "Corollary 2.6 (Curvature measures type equations in R^{n+1})"
+    declarations:
+      - "CrtViscosity.corollary_2_6_curvature_measures"
+    file: "CrtViscosity/Applications/ConstantRankApps.lean"
+  - paper_ref: "Concrete non-vacuity instantiations"
+    declarations:
+      - "CrtViscosity.euclideanRiemannianManifold"
+      - "CrtViscosity.traceCone"
+      - "CrtViscosity.traceCurvatureFn"
+    file: "CrtViscosity/Geometry/ConcreteInstances.lean"
+
+notes:
+  - "Source text formalized: arXiv:2012.03867v2 (Dec 2020), published as Calc. Var. PDE 62 (2023), Art. 98."
+  - "Minor harmless prose typo noted in arXiv:2012.03867v2 (Theorem 3.4 proof): text states lambda_j - lambda_k >= lambda_j instead of 0 < lambda_j - lambda_k <= lambda_j; the displayed inequality -1/(lambda_j - lambda_k) <= -1/lambda_j is correct and formalized accordingly."
+  - "Background Riemannian differential geometry and smooth elementary symmetric curvature derivatives (not yet in Mathlib v4.37.0) are modeled as explicit Lean structures/hypotheses, with concrete non-vacuity instances proved in ConcreteInstances.lean."
