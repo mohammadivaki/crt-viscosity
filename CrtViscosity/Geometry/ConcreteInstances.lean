@@ -175,7 +175,7 @@ noncomputable def traceCurvatureFn (n : ℕ) (hn : 1 ≤ n) :
     have h1 : rotMat Q (1 : Matrix (Fin n) (Fin n) ℝ) = 1 := by
       simp [rotMat, hQ]
     rw [h1, Matrix.one_apply_ne hij]
-  euler_one_homog A Q lam hQ hQ' hdiag := by
+  euler_one_homog A Q lam hQ hQ' hdiag _ _ := by
     have h1 : rotMat Q (1 : Matrix (Fin n) (Fin n) ℝ) = 1 := by
       simp [rotMat, hQ]
     rw [h1]

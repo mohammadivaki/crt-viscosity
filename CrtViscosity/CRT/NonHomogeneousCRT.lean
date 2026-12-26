@@ -13,14 +13,9 @@ structure CurvatureCone (n : ℕ) where
   contains_pos : ∀ lam : Fin n → ℝ, (∀ i, 0 < lam i) → lam ∈ carrier
   symm : ∀ (lam : Fin n → ℝ) (σ : Equiv.Perm (Fin n)), lam ∈ carrier → lam ∘ σ ∈ carrier
 
-/-- A pointwise curvature function `F(α, x)` on `(M, g)` with `Φ`-inverse concavity,
-following Bryan–Ivaki–Scheuer Definitions 1.3 and 1.4.
-
-We work in orthonormal frames at `x ∈ M`: for any symmetric matrix `A` with eigenvalues in `Γ`,
-`F` supplies its value `val A x`, first derivative `dA A x` (`F^{ij}`), second derivative
-`d2A A x` (`F^{ij,rs}`), spatial derivatives `dx A x` (`D_{x^k} F`), `dxdA A x` (`D_{x^k} F^{ij}`),
-`d2x A x` (`D^2_{x^k x^l} F`), and the `Φ`-inverse concavity tensor `Phi A x` (`Φ^{ij,rs}`). -/
-structure PointwiseCurvatureFn {M : Type*} [TopologicalSpace M] {n : ℕ}
+/-- Core pointwise curvature operator `F(A, x)` on `(M, g)` with `Φ`-inverse concavity,
+separated from any specific tensor solution `α` (Bryan–Ivaki–Scheuer Definitions 1.3 and 1.4). -/
+structure PointwiseCurvatureCore {M : Type*} [TopologicalSpace M] {n : ℕ}
     (RM : RiemannianManifold M n) (Γ : CurvatureCone n) where
   val : Matrix (Fin n) (Fin n) ℝ → M → ℝ
   dA : Matrix (Fin n) (Fin n) ℝ → M → Matrix (Fin n) (Fin n) ℝ
@@ -45,6 +40,21 @@ structure PointwiseCurvatureFn {M : Type*} [TopologicalSpace M] {n : ℕ}
     ContinuousAt (fun ε : ℝ => d2A (A + ε • (1 : Matrix (Fin n) (Fin n) ℝ)) x i j r s) 0
   Phi_cont_eps : ∀ A (hA : A.IsHermitian), sortedEig hA ∈ Γ.carrier → ∀ x i j r s,
     ContinuousAt (fun ε : ℝ => Phi (A + ε • (1 : Matrix (Fin n) (Fin n) ℝ)) x i j r s) 0
+  /-- `Φ`-inverse concavity (Definition 1.4(i)): for any positive definite `B` diagonalized in
+  an orthonormal frame `Q` as `diag(μ)` (`μ_j > 0`) and any symmetric `η`:
+  `F^{ij,rs} η_{ij} η_{rs} + 2 ∑_{i,j} F^{ii} μ_j⁻¹ η_{ij}^2 ≥ Φ^{ij,rs} η_{ij} η_{rs}`. -/
+  phi_inverse_concave : ∀ (B Q : Matrix (Fin n) (Fin n) ℝ) (x : M) (μ : Fin n → ℝ),
+    Qᵀ * Q = 1 → Q * Qᵀ = 1 → rotMat Q B = Matrix.diagonal μ → (∀ j, 0 < μ j) →
+    ∀ η : Fin n → Fin n → ℝ, (∀ a b, η a b = η b a) →
+      (∑ i, ∑ j, ∑ r, ∑ s, rotTensor4 Q (d2A B x) i j r s * η i j * η r s) +
+        2 * (∑ i, ∑ j, rotMat Q (dA B x) i i * (η i j) ^ 2 / μ j) ≥
+      ∑ i, ∑ j, ∑ r, ∑ s, rotTensor4 Q (Phi B x) i j r s * η i j * η r s
+
+/-- A pointwise curvature function `F(α, x)` on `(M, g)` with `Φ`-inverse concavity,
+following Bryan–Ivaki–Scheuer Definitions 1.3 and 1.4. -/
+structure PointwiseCurvatureFn {M : Type*} [TopologicalSpace M] {n : ℕ}
+    (RM : RiemannianManifold M n) (Γ : CurvatureCone n)
+    extends PointwiseCurvatureCore RM Γ where
   /-- Local uniform bounds and ellipticity along a continuous `Γ`-admissible tensor `α`. -/
   local_bounds : ∀ (α : SmoothSymTensor RM),
     (∀ x, sortedEig (α.val_symm x) ∈ Γ.carrier) →
@@ -58,15 +68,6 @@ structure PointwiseCurvatureFn {M : Type*} [TopologicalSpace M] {n : ℕ}
           (∀ k i j, |dxdA (α.val x) x k i j| ≤ Mbound) ∧
           (∀ i j k l, |RM.Rm x i j k l| ≤ Mbound) ∧
           (∀ a b c, |α.deriv1 x a b c| ≤ Mbound)
-  /-- `Φ`-inverse concavity (Definition 1.4(i)): for any positive definite `B` diagonalized in
-  an orthonormal frame `Q` as `diag(μ)` (`μ_j > 0`) and any symmetric `η`:
-  `F^{ij,rs} η_{ij} η_{rs} + 2 ∑_{i,j} F^{ii} μ_j⁻¹ η_{ij}^2 ≥ Φ^{ij,rs} η_{ij} η_{rs}`. -/
-  phi_inverse_concave : ∀ (B Q : Matrix (Fin n) (Fin n) ℝ) (x : M) (μ : Fin n → ℝ),
-    Qᵀ * Q = 1 → Q * Qᵀ = 1 → rotMat Q B = Matrix.diagonal μ → (∀ j, 0 < μ j) →
-    ∀ η : Fin n → Fin n → ℝ, (∀ a b, η a b = η b a) →
-      (∑ i, ∑ j, ∑ r, ∑ s, rotTensor4 Q (d2A B x) i j r s * η i j * η r s) +
-        2 * (∑ i, ∑ j, rotMat Q (dA B x) i i * (η i j) ^ 2 / μ j) ≥
-      ∑ i, ∑ j, ∑ r, ∑ s, rotTensor4 Q (Phi B x) i j r s * η i j * η r s
   /-- Second covariant derivative of the PDE `F(α, x) = 0` in any orthonormal frame `Q`
   (Bryan–Ivaki–Scheuer Eq. (3.11)):
   `0 = F^{ij,rs} α_{ij;k} α_{rs;k} + 2 D_{x^k} F^{ij} α_{ij;k} + F^{ij} α_{ij;kk} + D^2_{x^k x^k} F`. -/
@@ -80,6 +81,18 @@ structure PointwiseCurvatureFn {M : Type*} [TopologicalSpace M] {n : ℕ}
       rotMat Q (Matrix.of (d2x (α.val x) x)) k k = 0
 
 /-- Curvature-adjusted modulus of `Φ`-inverse concavity `ω_F(α)(η, e_k)` evaluated in an
+orthonormal frame `Q` at `x` for a `PointwiseCurvatureCore`. -/
+def omegaFCore {M : Type*} [TopologicalSpace M] {n : ℕ}
+    {RM : RiemannianManifold M n} {Γ : CurvatureCone n}
+    (F : PointwiseCurvatureCore RM Γ)
+    (A Q : Matrix (Fin n) (Fin n) ℝ) (x : M)
+    (η : Fin n → Fin n → ℝ) (k : Fin n) : ℝ :=
+  (∑ i, ∑ j, ∑ r, ∑ s, rotTensor4 Q (F.Phi A x) i j r s * η i j * η r s) +
+  rotMat Q (Matrix.of (F.d2x A x)) k k +
+  2 * (∑ i, ∑ j, rotTensor3 Q (F.dxdA A x) k i j * η i j) +
+  ∑ i, ∑ j, ∑ p, rotMat Q (F.dA A x) i j * rotMat Q A p i * rotTensor4 Q (RM.Rm x) p k j k
+
+/-- Curvature-adjusted modulus of `Φ`-inverse concavity `ω_F(α)(η, e_k)` evaluated in an
 orthonormal frame `Q` at `x` (Bryan–Ivaki–Scheuer Definition 1.4(ii), Eq. (1.12)–(1.13)):
 `ω_F(α)(η, e_k) = Φ^{ij,rs} η_{ij} η_{rs} + D^2_{x^k x^k} F + 2 D_{x^k} F^{ij} η_{ij} + ∑_{i,j,p} F^{ij} α_{pi} R_{pkjk}`. -/
 def omegaF {M : Type*} [TopologicalSpace M] {n : ℕ}
@@ -87,10 +100,7 @@ def omegaF {M : Type*} [TopologicalSpace M] {n : ℕ}
     (F : PointwiseCurvatureFn RM Γ)
     (A Q : Matrix (Fin n) (Fin n) ℝ) (x : M)
     (η : Fin n → Fin n → ℝ) (k : Fin n) : ℝ :=
-  (∑ i, ∑ j, ∑ r, ∑ s, rotTensor4 Q (F.Phi A x) i j r s * η i j * η r s) +
-  rotMat Q (Matrix.of (F.d2x A x)) k k +
-  2 * (∑ i, ∑ j, rotTensor3 Q (F.dxdA A x) k i j * η i j) +
-  ∑ i, ∑ j, ∑ p, rotMat Q (F.dA A x) i j * rotMat Q A p i * rotTensor4 Q (RM.Rm x) p k j k
+  omegaFCore F.toPointwiseCurvatureCore A Q x η k
 
 /-- Helper: Young's inequality in the exact form of Eq. (3.24):
 for `a > 0`, `ξ > 0`, `C ≥ 0`, `t : ℝ`:
@@ -287,7 +297,7 @@ private theorem continuousAt_finset_sum_zero {ι : Type*} (s : Finset ι) (f : �
 supported on indices `j ≥ Dm` where `lam j > 0`. -/
 private theorem phi_inverse_concave_limit {M : Type*} [TopologicalSpace M] {n : ℕ}
     {RM : RiemannianManifold M n} {Γ : CurvatureCone n}
-    (F : PointwiseCurvatureFn RM Γ)
+    (F : PointwiseCurvatureCore RM Γ)
     (A Q : Matrix (Fin n) (Fin n) ℝ) (hA : A.IsHermitian) (hadm : sortedEig hA ∈ Γ.carrier)
     (x : M) (lam : Fin n → ℝ) (hQ : Qᵀ * Q = 1) (hQ' : Q * Qᵀ = 1)
     (hdiag : rotMat Q A = Matrix.diagonal lam)
@@ -401,25 +411,38 @@ private theorem phi_inverse_concave_limit {M : Type*} [TopologicalSpace M] {n : 
   linarith
 
 set_option maxHeartbeats 800000 in
-/-- **Bryan–Ivaki–Scheuer Theorem 3.4 (`viscosity`)**:
-Under the assumptions of Theorem 1.5 (`CRT`), if `dim ker α ≥ m - 1` everywhere on `M`,
-then around every `x₀ ∈ M` there is an open neighborhood `U` and a constant `c ≥ 0`
-such that at every `x ∈ U` and for any smooth lower support `ξ` of `G_m(α)` at `x`:
-`∑ i j, F^{ij}(α, x) * ξ_{;ij}(x) ≤ c * (ξ(x) + ‖∇ξ(x)‖)`. -/
-theorem theorem_3_4_viscosity_inequality {M : Type*} [TopologicalSpace M] {n m : ℕ}
+/-- **Core Bryan–Ivaki–Scheuer Theorem 3.4 (`viscosity`)** taking a `PointwiseCurvatureCore`
+together with local bounds and the 2nd PDE derivative specifically for the solution tensor `α`. -/
+theorem theorem_3_4_viscosity_inequality_core {M : Type*} [TopologicalSpace M] {n m : ℕ}
     (hm1 : 1 ≤ m) (hmn : m ≤ n)
     {RM : RiemannianManifold M n} {Γ : CurvatureCone n}
-    (F : PointwiseCurvatureFn RM Γ)
+    (F : PointwiseCurvatureCore RM Γ)
     (α : SmoothSymTensor RM)
     (hcod : IsCodazzi α)
     (hpsd : ∀ x, (α.val x).PosSemidef)
     (hadm : ∀ x, sortedEig (α.val_symm x) ∈ Γ.carrier)
-    (hpde : ∀ x, F.val (α.val x) x = 0)
+    (hlocal_bnds : ∀ x₀ : M, ∃ U : Set M, IsOpen U ∧ x₀ ∈ U ∧
+      ∃ (lamF LamF Mbound : ℝ), 0 < lamF ∧ 0 ≤ LamF ∧ 0 ≤ Mbound ∧
+        ∀ x ∈ U,
+          (∀ v : Fin n → ℝ, lamF * (∑ i, (v i) ^ 2) ≤ ∑ i, ∑ j, F.dA (α.val x) x i j * v i * v j) ∧
+          (∀ i j, |F.dA (α.val x) x i j| ≤ LamF) ∧
+          (∀ i j r s, |F.d2A (α.val x) x i j r s| ≤ Mbound) ∧
+          (∀ i j r s, |F.Phi (α.val x) x i j r s| ≤ Mbound) ∧
+          (∀ k i j, |F.dxdA (α.val x) x k i j| ≤ Mbound) ∧
+          (∀ i j k l, |RM.Rm x i j k l| ≤ Mbound) ∧
+          (∀ a b c, |α.deriv1 x a b c| ≤ Mbound))
+    (hpde_d2 : ∀ (x : M) (Q : Matrix (Fin n) (Fin n) ℝ), Qᵀ * Q = 1 → Q * Qᵀ = 1 → ∀ k : Fin n,
+      (∑ i, ∑ j, ∑ r, ∑ s,
+          rotTensor4 Q (F.d2A (α.val x) x) i j r s *
+            rotTensor3 Q (α.deriv1 x) i j k * rotTensor3 Q (α.deriv1 x) r s k) +
+      2 * (∑ i, ∑ j, rotTensor3 Q (F.dxdA (α.val x) x) k i j * rotTensor3 Q (α.deriv1 x) i j k) +
+      (∑ i, ∑ j, rotMat Q (F.dA (α.val x) x) i j * rotTensor4 Q (α.deriv2 x) i j k k) +
+      rotMat Q (Matrix.of (F.d2x (α.val x) x)) k k = 0)
     (homega : ∀ x₀ : M, ∃ U : Set M, IsOpen U ∧ x₀ ∈ U ∧
       ∃ cω : ℝ, 0 ≤ cω ∧ ∀ x ∈ U, ∀ (Q : Matrix (Fin n) (Fin n) ℝ) (lam : Fin n → ℝ),
         Qᵀ * Q = 1 → Q * Qᵀ = 1 → rotMat Q (α.val x) = Matrix.diagonal lam →
         ∀ k : Fin n,
-          omegaF F (α.val x) Q x (fun a b => rotTensor3 Q (α.deriv1 x) a b k) k ≥
+          omegaFCore F (α.val x) Q x (fun a b => rotTensor3 Q (α.deriv1 x) a b k) k ≥
             -cω * (lam k + Real.sqrt (∑ a : Fin n, (rotTensor3 Q (α.deriv1 x) k k a) ^ 2)))
     (hker : ∀ x, m - 1 ≤ Module.finrank ℝ (LinearMap.ker (Matrix.toEuclideanLin (α.val x)))) :
     ∀ x₀ : M, ∃ U : Set M, IsOpen U ∧ x₀ ∈ U ∧
@@ -432,7 +455,7 @@ theorem theorem_3_4_viscosity_inequality {M : Type*} [TopologicalSpace M] {n m :
               c * (ξ x + Real.sqrt (∑ i : Fin n, (RM.grad ξ x i) ^ 2)) := by
   intro x₀
   obtain ⟨U₁, hU₁_open, hx₀U₁, lamF, LamF, Mb, hlamF_pos, hLamF_nn, hMb_nn, hU₁_bnds⟩ :=
-    F.local_bounds α hadm x₀
+    hlocal_bnds x₀
   obtain ⟨U₂, hU₂_open, hx₀U₂, cω, hcω_nn, hU₂_omega⟩ := homega x₀
   let U := U₁ ∩ U₂
   -- Explicit uniform constant `c` valid across all `x ∈ U` (independent of `x` and `ξ`!).
@@ -598,7 +621,7 @@ theorem theorem_3_4_viscosity_inequality {M : Type*} [TopologicalSpace M] {n m :
     have hpde_k : ∑ i : Fin n, F1 i i * α2 i i k k =
         -(∑ i, ∑ j, ∑ r, ∑ s, F2 i j r s * α1 i j k * α1 r s k) -
         2 * (∑ i, ∑ j, FxA k i j * α1 i j k) - Fxx k := by
-      have h := F.pde_deriv2 α hpde x Q hQ hQ' k
+      have h := hpde_d2 x Q hQ hQ' k
       have hdiag_F : ∑ i, ∑ j, F1 i j * α2 i j k k = ∑ i, F1 i i * α2 i i k k := by
         refine Finset.sum_congr rfl fun i _ => ?_
         rw [Finset.sum_eq_single i]
@@ -810,11 +833,11 @@ theorem theorem_3_4_viscosity_inequality {M : Type*} [TopologicalSpace M] {n m :
         exact div_nonneg hnum_nn (le_of_lt hdiff_pos)
     -- 7. Compare `ω_F` at `α1 · · k` vs at `η`!
     have homega_eval :
-        omegaF F (α.val x) Q x (fun a b => α1 a b k) k =
+        omegaFCore F (α.val x) Q x (fun a b => α1 a b k) k =
         (∑ i, ∑ j, ∑ r, ∑ s, ΦQ i j r s * α1 i j k * α1 r s k) +
         Fxx k + 2 * (∑ i, ∑ j, FxA k i j * α1 i j k) +
         ∑ i : Fin n, F1 i i * lam i * RmQ i k i k := by
-      unfold omegaF
+      unfold omegaFCore
       congr 1
       -- Simplify the curvature trace term using diagonal `F1` and diagonal `α`!
       refine Finset.sum_congr rfl fun i _ => ?_
@@ -831,7 +854,7 @@ theorem theorem_3_4_viscosity_inequality {M : Type*} [TopologicalSpace M] {n m :
       · intro h; exact (h (Finset.mem_univ i)).elim
     -- Bound the `ω_F` assumption from `hU₂_omega`:
     have homega_lo :
-        -omegaF F (α.val x) Q x (fun a b => α1 a b k) k ≤ cω * ξ x + cω * S_bad := by
+        -omegaFCore F (α.val x) Q x (fun a b => α1 a b k) k ≤ cω * ξ x + cω * S_bad := by
       have h := hU₂_omega x hxU₂ Q lam hQ hQ' hdiag k
       have hsqrt_le : Real.sqrt (∑ a : Fin n, (α1 k k a) ^ 2) ≤ S_bad := by
         rw [Real.sqrt_le_left hS_bad_nn]
@@ -1488,6 +1511,114 @@ theorem theorem_3_4_viscosity_inequality {M : Type*} [TopologicalSpace M] {n m :
       simp only [C_xi] at hfinal_xi
       linarith
 
+/-- **Bryan–Ivaki–Scheuer Theorem 3.4 (Viscosity Differential Inequality for `σ_m(α)`)**. -/
+theorem theorem_3_4_viscosity_inequality {M : Type*} [TopologicalSpace M] {n m : ℕ}
+    (hm1 : 1 ≤ m) (hmn : m ≤ n)
+    {RM : RiemannianManifold M n} {Γ : CurvatureCone n}
+    (F : PointwiseCurvatureFn RM Γ)
+    (α : SmoothSymTensor RM)
+    (hcod : IsCodazzi α)
+    (hpsd : ∀ x, (α.val x).PosSemidef)
+    (hadm : ∀ x, sortedEig (α.val_symm x) ∈ Γ.carrier)
+    (hpde : ∀ x, F.val (α.val x) x = 0)
+    (homega : ∀ x₀ : M, ∃ U : Set M, IsOpen U ∧ x₀ ∈ U ∧
+      ∃ cω : ℝ, 0 ≤ cω ∧ ∀ x ∈ U, ∀ (Q : Matrix (Fin n) (Fin n) ℝ) (lam : Fin n → ℝ),
+        Qᵀ * Q = 1 → Q * Qᵀ = 1 → rotMat Q (α.val x) = Matrix.diagonal lam →
+        ∀ k : Fin n,
+          omegaF F (α.val x) Q x (fun a b => rotTensor3 Q (α.deriv1 x) a b k) k ≥
+            -cω * (lam k + Real.sqrt (∑ a : Fin n, (rotTensor3 Q (α.deriv1 x) k k a) ^ 2)))
+    (hker : ∀ x, m - 1 ≤ Module.finrank ℝ (LinearMap.ker (Matrix.toEuclideanLin (α.val x)))) :
+    ∀ x₀ : M, ∃ U : Set M, IsOpen U ∧ x₀ ∈ U ∧
+      ∃ (lamF LamF c : ℝ), 0 < lamF ∧ 0 ≤ LamF ∧ 0 ≤ c ∧
+        ∀ x ∈ U,
+          (∀ v : Fin n → ℝ, lamF * (∑ i, (v i) ^ 2) ≤ ∑ i, ∑ j, F.dA (α.val x) x i j * v i * v j) ∧
+          (∀ i j, |F.dA (α.val x) x i j| ≤ LamF) ∧
+          ∀ ξ : M → ℝ, IsManifoldLowerSupportAt RM (fun z => subtrace m (α.val z)) ξ x →
+            ∑ i : Fin n, ∑ j : Fin n, F.dA (α.val x) x i j * RM.hess ξ x i j ≤
+              c * (ξ x + Real.sqrt (∑ i : Fin n, (RM.grad ξ x i) ^ 2)) :=
+  theorem_3_4_viscosity_inequality_core hm1 hmn F.toPointwiseCurvatureCore α hcod hpsd hadm
+    (F.local_bounds α hadm) (F.pde_deriv2 α hpde) homega hker
+
+/-- **Core Bryan–Ivaki–Scheuer Theorem 1.5** taking `PointwiseCurvatureCore` plus
+tensor-specific `hlocal_bnds` and `hpde_d2`. -/
+theorem theorem_1_5_nonhomogeneous_crt_core {M : Type*} [TopologicalSpace M] [ConnectedSpace M] {n : ℕ}
+    {RM : RiemannianManifold M n} {Γ : CurvatureCone n}
+    (F : PointwiseCurvatureCore RM Γ)
+    (α : SmoothSymTensor RM)
+    (hcod : IsCodazzi α)
+    (hpsd : ∀ x, (α.val x).PosSemidef)
+    (hadm : ∀ x, sortedEig (α.val_symm x) ∈ Γ.carrier)
+    (hlocal_bnds : ∀ x₀ : M, ∃ U : Set M, IsOpen U ∧ x₀ ∈ U ∧
+      ∃ (lamF LamF Mbound : ℝ), 0 < lamF ∧ 0 ≤ LamF ∧ 0 ≤ Mbound ∧
+        ∀ x ∈ U,
+          (∀ v : Fin n → ℝ, lamF * (∑ i, (v i) ^ 2) ≤ ∑ i, ∑ j, F.dA (α.val x) x i j * v i * v j) ∧
+          (∀ i j, |F.dA (α.val x) x i j| ≤ LamF) ∧
+          (∀ i j r s, |F.d2A (α.val x) x i j r s| ≤ Mbound) ∧
+          (∀ i j r s, |F.Phi (α.val x) x i j r s| ≤ Mbound) ∧
+          (∀ k i j, |F.dxdA (α.val x) x k i j| ≤ Mbound) ∧
+          (∀ i j k l, |RM.Rm x i j k l| ≤ Mbound) ∧
+          (∀ a b c, |α.deriv1 x a b c| ≤ Mbound))
+    (hpde_d2 : ∀ (x : M) (Q : Matrix (Fin n) (Fin n) ℝ), Qᵀ * Q = 1 → Q * Qᵀ = 1 → ∀ k : Fin n,
+      (∑ i, ∑ j, ∑ r, ∑ s,
+          rotTensor4 Q (F.d2A (α.val x) x) i j r s *
+            rotTensor3 Q (α.deriv1 x) i j k * rotTensor3 Q (α.deriv1 x) r s k) +
+      2 * (∑ i, ∑ j, rotTensor3 Q (F.dxdA (α.val x) x) k i j * rotTensor3 Q (α.deriv1 x) i j k) +
+      (∑ i, ∑ j, rotMat Q (F.dA (α.val x) x) i j * rotTensor4 Q (α.deriv2 x) i j k k) +
+      rotMat Q (Matrix.of (F.d2x (α.val x) x)) k k = 0)
+    (homega : ∀ x₀ : M, ∃ U : Set M, IsOpen U ∧ x₀ ∈ U ∧
+      ∃ cω : ℝ, 0 ≤ cω ∧ ∀ x ∈ U, ∀ (Q : Matrix (Fin n) (Fin n) ℝ) (lam : Fin n → ℝ),
+        Qᵀ * Q = 1 → Q * Qᵀ = 1 → rotMat Q (α.val x) = Matrix.diagonal lam →
+        ∀ k : Fin n,
+          omegaFCore F (α.val x) Q x (fun a b => rotTensor3 Q (α.deriv1 x) a b k) k ≥
+            -cω * (lam k + Real.sqrt (∑ a : Fin n, (rotTensor3 Q (α.deriv1 x) k k a) ^ 2))) :
+    ∀ x y : M,
+      Module.finrank ℝ (LinearMap.ker (Matrix.toEuclideanLin (α.val x))) =
+      Module.finrank ℝ (LinearMap.ker (Matrix.toEuclideanLin (α.val y))) := by
+  have hind : ∀ m : ℕ, m ≤ n →
+      (∃ x₀ : M, m ≤ Module.finrank ℝ (LinearMap.ker (Matrix.toEuclideanLin (α.val x₀)))) →
+      ∀ x : M, m ≤ Module.finrank ℝ (LinearMap.ker (Matrix.toEuclideanLin (α.val x))) := by
+    intro m
+    induction m with
+    | zero => intro _ _ x; exact Nat.zero_le _
+    | succ m ih =>
+      intro hmn ⟨x₀, hx₀⟩
+      have hprev : ∀ x : M, m ≤ Module.finrank ℝ (LinearMap.ker (Matrix.toEuclideanLin (α.val x))) :=
+        ih (by omega) ⟨x₀, le_trans (Nat.le_succ m) hx₀⟩
+      let u : M → ℝ := fun x => subtrace (m + 1) (α.val x)
+      have hu_cont : Continuous u := α.continuous_subtrace hmn
+      have hu_nn : ∀ x, 0 ≤ u x := fun x => posSemidef_subtrace_nonneg (hpsd x) (m + 1)
+      have hvisc := theorem_3_4_viscosity_inequality_core (Nat.succ_le_succ (Nat.zero_le m)) hmn
+        F α hcod hpsd hadm hlocal_bnds hpde_d2 homega (by simpa using hprev)
+      have hdich : (∀ x, u x = 0) ∨ (∀ x, 0 < u x) := by
+        refine viscosity_smp_manifold RM hu_cont hu_nn ?_
+        intro z₀
+        obtain ⟨U, hU_open, hz₀U, lamF, LamF, c, hlamF, hLamF, hc, hU⟩ := hvisc z₀
+        refine ⟨U, hU_open, hz₀U, lamF, LamF, c, hlamF, hLamF, hc, fun z hz => ?_⟩
+        obtain ⟨hell, hbnd, hsup⟩ := hU z hz
+        exact ⟨F.dA (α.val z) z, F.dA_symm (α.val z) z, hell, hbnd, hsup⟩
+      have hu_x₀ : u x₀ = 0 :=
+        (posSemidef_subtrace_eq_zero_iff_le_finrank_ker (hpsd x₀) hmn).mpr hx₀
+      rcases hdich with hzero | hpos
+      · intro x
+        exact (posSemidef_subtrace_eq_zero_iff_le_finrank_ker (hpsd x) hmn).mp (hzero x)
+      · exfalso
+        have := hpos x₀
+        linarith
+  intro x y
+  have hle_x : Module.finrank ℝ (LinearMap.ker (Matrix.toEuclideanLin (α.val x))) ≤ n := by
+    rw [finrank_ker_eq_card_zero_eigs (α.val_symm x)]
+    calc
+      (Finset.univ.filter _).card ≤ (Finset.univ : Finset (Fin n)).card := Finset.card_filter_le _ _
+      _ = n := by simp
+  have hle_y : Module.finrank ℝ (LinearMap.ker (Matrix.toEuclideanLin (α.val y))) ≤ n := by
+    rw [finrank_ker_eq_card_zero_eigs (α.val_symm y)]
+    calc
+      (Finset.univ.filter _).card ≤ (Finset.univ : Finset (Fin n)).card := Finset.card_filter_le _ _
+      _ = n := by simp
+  exact le_antisymm
+    (hind _ hle_x ⟨x, le_refl _⟩ y)
+    (hind _ hle_y ⟨y, le_refl _⟩ x)
+
 /-- **Bryan–Ivaki–Scheuer Theorem 1.5 (Non-homogeneous Constant Rank Theorem)**:
 Let `(M, g, ∇)` be a connected Riemannian manifold and `F` a `Φ`-inverse concave, strictly elliptic
 pointwise curvature function on `Γ × M`. Suppose `α` is a Codazzi, non-negative, `Γ`-admissible
@@ -1509,54 +1640,8 @@ theorem theorem_1_5_nonhomogeneous_crt {M : Type*} [TopologicalSpace M] [Connect
             -cω * (lam k + Real.sqrt (∑ a : Fin n, (rotTensor3 Q (α.deriv1 x) k k a) ^ 2))) :
     ∀ x y : M,
       Module.finrank ℝ (LinearMap.ker (Matrix.toEuclideanLin (α.val x))) =
-      Module.finrank ℝ (LinearMap.ker (Matrix.toEuclideanLin (α.val y))) := by
-  -- Prove by induction on `m : ℕ` (`m ≤ n`) that:
-  -- if `∃ x₀, m ≤ dim ker α(x₀)`, then `∀ x, m ≤ dim ker α(x)`!
-  have hind : ∀ m : ℕ, m ≤ n →
-      (∃ x₀ : M, m ≤ Module.finrank ℝ (LinearMap.ker (Matrix.toEuclideanLin (α.val x₀)))) →
-      ∀ x : M, m ≤ Module.finrank ℝ (LinearMap.ker (Matrix.toEuclideanLin (α.val x))) := by
-    intro m
-    induction m with
-    | zero => intro _ _ x; exact Nat.zero_le _
-    | succ m ih =>
-      intro hmn ⟨x₀, hx₀⟩
-      have hprev : ∀ x : M, m ≤ Module.finrank ℝ (LinearMap.ker (Matrix.toEuclideanLin (α.val x))) :=
-        ih (by omega) ⟨x₀, le_trans (Nat.le_succ m) hx₀⟩
-      -- Apply Theorem 3.4 + Manifold Viscosity Strong Maximum Principle to `u(x) = subtrace (m + 1) (α.val x)`!
-      let u : M → ℝ := fun x => subtrace (m + 1) (α.val x)
-      have hu_cont : Continuous u := continuous_subtrace_comp α.val_cont α.val_symm hmn
-      have hu_nn : ∀ x, 0 ≤ u x := fun x => posSemidef_subtrace_nonneg (hpsd x) (m + 1)
-      have hvisc := theorem_3_4_viscosity_inequality (Nat.succ_le_succ (Nat.zero_le m)) hmn
-        F α hcod hpsd hadm hpde homega (by simpa using hprev)
-      have hdich : (∀ x, u x = 0) ∨ (∀ x, 0 < u x) := by
-        refine viscosity_smp_manifold RM hu_cont hu_nn ?_
-        intro z₀
-        obtain ⟨U, hU_open, hz₀U, lamF, LamF, c, hlamF, hLamF, hc, hU⟩ := hvisc z₀
-        refine ⟨U, hU_open, hz₀U, lamF, LamF, c, hlamF, hLamF, hc, fun z hz => ?_⟩
-        obtain ⟨hell, hbnd, hsup⟩ := hU z hz
-        exact ⟨F.dA (α.val z) z, F.dA_symm (α.val z) z, hell, hbnd, hsup⟩
-      have hu_x₀ : u x₀ = 0 :=
-        (posSemidef_subtrace_eq_zero_iff_le_finrank_ker (hpsd x₀) hmn).mpr hx₀
-      rcases hdich with hzero | hpos
-      · intro x
-        exact (posSemidef_subtrace_eq_zero_iff_le_finrank_ker (hpsd x) hmn).mp (hzero x)
-      · exfalso
-        have := hpos x₀
-        linarith
-  -- Now for any `x, y : M`, `dim ker α(x) ≤ dim ker α(y)` and vice versa!
-  intro x y
-  have hle_x : Module.finrank ℝ (LinearMap.ker (Matrix.toEuclideanLin (α.val x))) ≤ n := by
-    rw [finrank_ker_eq_card_zero_eigs (α.val_symm x)]
-    calc
-      (Finset.univ.filter _).card ≤ (Finset.univ : Finset (Fin n)).card := Finset.card_filter_le _ _
-      _ = n := by simp
-  have hle_y : Module.finrank ℝ (LinearMap.ker (Matrix.toEuclideanLin (α.val y))) ≤ n := by
-    rw [finrank_ker_eq_card_zero_eigs (α.val_symm y)]
-    calc
-      (Finset.univ.filter _).card ≤ (Finset.univ : Finset (Fin n)).card := Finset.card_filter_le _ _
-      _ = n := by simp
-  exact le_antisymm
-    (hind _ hle_x ⟨x, le_refl _⟩ y)
-    (hind _ hle_y ⟨y, le_refl _⟩ x)
+      Module.finrank ℝ (LinearMap.ker (Matrix.toEuclideanLin (α.val y))) :=
+  theorem_1_5_nonhomogeneous_crt_core F.toPointwiseCurvatureCore α hcod hpsd hadm
+    (F.local_bounds α hadm) (F.pde_deriv2 α hpde) homega
 
 end CrtViscosity

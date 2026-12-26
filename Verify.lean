@@ -7,11 +7,12 @@ Run with:
 lake env lean Verify.lean
 ```
 Every declaration below must report only standard Lean axioms:
-`[propext, Classical.choice, Quot.sound]` (and never `sorryAx`).
+`[propext, Classical.choice, Quot.sound]` (and never `sorryAx` or any custom/external axioms).
 -/
 
 open CrtViscosity
 
+-- Core linear algebra, viscosity SMP, and coordinate-level CRT engine
 #print axioms subtrace_le_gram_inv_trace
 #print axioms subtrace_eq_sum_sortedBasis
 #print axioms subtrace_viscosity_1d
@@ -35,3 +36,47 @@ open CrtViscosity
 #print axioms euclideanRiemannianManifold
 #print axioms traceCone
 #print axioms traceCurvatureFn
+
+-- Intrinsic Levi-Civita Riemannian bridge (TauCeti + Mathlib)
+#print axioms tauCetiRiemannianManifold
+#print axioms SmoothBilinSection.toSmoothSymTensor
+#print axioms IsLeviCivitaCodazzi.toIsCodazzi
+#print axioms hessianAddMetricSection
+#print axioms isLeviCivitaCodazzi_hessianAddMetric
+
+-- Smooth curvature operators and elementary symmetric functions σ_k^{1/k} on Gårding cones Γ_k
+#print axioms SmoothHomogeneousCurvatureFn.toHomogeneousCurvatureFn
+#print axioms gardingCone
+#print axioms newtonMatrix_posDef_of_strictKAdm
+#print axioms marcus_lopes_superadd
+#print axioms convexOn_elemSymmMatrix_inv_rpow
+#print axioms elemSymmRootCurvatureFn
+#print axioms elemSymmHomogeneousCurvatureFn
+
+-- Intrinsic Levi-Civita constant rank theorems
+#print axioms lemma_3_2_subtrace_viscosity_riemannian
+#print axioms corollary_3_3_nabla_alpha_riemannian
+#print axioms theorem_3_4_viscosity_inequality_riemannian
+#print axioms theorem_1_5_nonhomogeneous_crt_riemannian
+#print axioms theorem_homogeneous_crt_riemannian_of_omega_bound
+#print axioms theorem_1_2_homogeneous_crt_riemannian
+#print axioms theorem_1_2_full_rank_riemannian
+
+-- Concrete spaceform applications on RoundSphere n and HyperbolicSpace n
+#print axioms theorem_1_1_guan_ma_sphere
+#print axioms theorem_2_2_lp_cm_constant_curvature
+#print axioms theorem_2_2_lp_cm_hyperbolic
+#print axioms theorem_2_2_lp_cm_sphere
+#print axioms theorem_2_2_lp_cm_sphere_full_rank
+#print axioms theorem_2_4_nonhomogeneous_sphere
+#print axioms theorem_2_4_nonhomogeneous_sphere_full_rank
+
+-- Concrete spaceform and Euclidean hypersurface applications (Gauss/Codazzi/Weingarten)
+#print axioms isLeviCivitaCodazzi_scalarSFF
+#print axioms riemannCurvatureTensor_eq_gauss
+#print axioms euclidean_coord_hessian
+#print axioms euclidean_weingarten
+#print axioms euclidean_exists_posDef_of_compact
+#print axioms theorem_2_5_spaceform_hypersurface_riemannian
+#print axioms theorem_2_5_euclidean_hypersurface
+#print axioms corollary_2_6_curvature_measures_euclidean

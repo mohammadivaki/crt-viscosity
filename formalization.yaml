@@ -14,9 +14,12 @@ paper:
 
 formalization:
   lean_version: "leanprover/lean4:v4.37.0"
+  paperlib_rev: "v4.37.0"
+  tauceti_rev: "v4.37.0"
   mathlib_rev: "v4.37.0"
   library: "CrtViscosity"
-  source_lines: 7645
+  library_modules: 16
+  source_lines: 19003
   sorry_count: 0
   admit_count: 0
   custom_axioms: []
@@ -27,6 +30,24 @@ formalization:
   verification_command: "lake build CrtViscosity && lake env lean Verify.lean"
 
 results:
+  - paper_ref: "Levi-Civita connection, geodesic normal coordinates & Codazzi Hessian bridge"
+    declarations:
+      - "CrtViscosity.tauCetiRiemannianManifold"
+      - "CrtViscosity.SmoothBilinSection.toSmoothSymTensor"
+      - "CrtViscosity.IsLeviCivitaCodazzi.toIsCodazzi"
+      - "CrtViscosity.hessianAddMetricSection"
+      - "CrtViscosity.isLeviCivitaCodazzi_hessianAddMetric"
+    file: "CrtViscosity/Geometry/RiemannianBridge.lean"
+  - paper_ref: "Smooth O(n)-invariant curvature operators & sigma_k^{1/k} on Garding cones Gamma_k"
+    declarations:
+      - "CrtViscosity.SmoothHomogeneousCurvatureFn.toHomogeneousCurvatureFn"
+      - "CrtViscosity.gardingCone"
+      - "CrtViscosity.newtonMatrix_posDef_of_strictKAdm"
+      - "CrtViscosity.marcus_lopes_superadd"
+      - "CrtViscosity.convexOn_elemSymmMatrix_inv_rpow"
+      - "CrtViscosity.elemSymmRootCurvatureFn"
+      - "CrtViscosity.elemSymmHomogeneousCurvatureFn"
+    file: "CrtViscosity/Curvature/ElemSymmCurvature.lean"
   - paper_ref: "Eq. (3.7) (Ky Fan minimum principle)"
     declarations:
       - "CrtViscosity.subtrace_le_gram_inv_trace"
@@ -45,62 +66,81 @@ results:
     declarations:
       - "CrtViscosity.lemma_3_1_bcd"
     file: "CrtViscosity/Geometry/SubtraceViscosity.lean"
-  - paper_ref: "Lemma 3.2 (Subtrace viscosity extension)"
+  - paper_ref: "Lemma 3.2 (Subtrace viscosity extension — intrinsic & core)"
     declarations:
+      - "CrtViscosity.lemma_3_2_subtrace_viscosity_riemannian"
       - "CrtViscosity.lemma_3_2_subtrace_viscosity"
-    file: "CrtViscosity/Geometry/SubtraceViscosity.lean"
-  - paper_ref: "Corollary 3.3 (nabla-alpha)"
+    file: "CrtViscosity/CRT/IntrinsicCRT.lean"
+  - paper_ref: "Corollary 3.3 (nabla-alpha — intrinsic & core)"
     declarations:
+      - "CrtViscosity.corollary_3_3_nabla_alpha_riemannian"
       - "CrtViscosity.corollary_3_3_nabla_alpha"
-    file: "CrtViscosity/Geometry/SubtraceViscosity.lean"
-  - paper_ref: "Theorem 3.4 (Viscosity differential inequality)"
+    file: "CrtViscosity/CRT/IntrinsicCRT.lean"
+  - paper_ref: "Theorem 3.4 (Viscosity differential inequality — intrinsic & core)"
     declarations:
+      - "CrtViscosity.theorem_3_4_viscosity_inequality_riemannian"
       - "CrtViscosity.theorem_3_4_viscosity_inequality"
-    file: "CrtViscosity/CRT/NonHomogeneousCRT.lean"
-  - paper_ref: "Theorem 1.5 (Non-homogeneous CRT)"
+    file: "CrtViscosity/CRT/IntrinsicCRT.lean"
+  - paper_ref: "Theorem 1.5 (Non-homogeneous CRT — intrinsic & core)"
     declarations:
+      - "CrtViscosity.theorem_1_5_nonhomogeneous_crt_riemannian"
       - "CrtViscosity.theorem_1_5_nonhomogeneous_crt"
-    file: "CrtViscosity/CRT/NonHomogeneousCRT.lean"
+    file: "CrtViscosity/CRT/IntrinsicCRT.lean"
   - paper_ref: "Assumption 2.1 & Eq. (2.1) (Andrews inverse concavity)"
     declarations:
       - "CrtViscosity.HomogeneousCurvatureFn"
       - "CrtViscosity.andrews_inverse_concavity"
       - "CrtViscosity.power_inverse_concavity"
     file: "CrtViscosity/Curvature/InverseConcave.lean"
-  - paper_ref: "Theorem 1.2 (Homogeneous CRT [CGM07, Thm. 1.4])"
+  - paper_ref: "Theorem 1.2 (Homogeneous CRT [CGM07, Thm. 1.4] — intrinsic & core)"
     declarations:
+      - "CrtViscosity.theorem_1_2_homogeneous_crt_riemannian"
+      - "CrtViscosity.theorem_1_2_full_rank_riemannian"
       - "CrtViscosity.theorem_1_2_homogeneous_crt"
-    file: "CrtViscosity/Applications/ConstantRankApps.lean"
-  - paper_ref: "Theorem 2.2 (Lp-Christoffel-Minkowski on H^n and S^n)"
+    file: "CrtViscosity/CRT/IntrinsicCRT.lean"
+  - paper_ref: "Theorem 1.1 (Guan-Ma full rank theorem on RoundSphere n)"
     declarations:
+      - "CrtViscosity.theorem_1_1_guan_ma_sphere"
+      - "CrtViscosity.theorem_1_1_guan_ma_christoffel_minkowski"
+    file: "CrtViscosity/Applications/SpaceformApps.lean"
+  - paper_ref: "Theorem 2.2 (Lp-Christoffel-Minkowski on HyperbolicSpace n and RoundSphere n)"
+    declarations:
+      - "CrtViscosity.theorem_2_2_lp_cm_constant_curvature"
+      - "CrtViscosity.theorem_2_2_lp_cm_hyperbolic"
+      - "CrtViscosity.theorem_2_2_lp_cm_sphere"
+      - "CrtViscosity.theorem_2_2_lp_cm_sphere_full_rank"
       - "CrtViscosity.theorem_2_2_lp_christoffel_minkowski"
       - "CrtViscosity.theorem_2_2_sphere_full_rank"
-    file: "CrtViscosity/Applications/ConstantRankApps.lean"
-  - paper_ref: "Theorem 1.1 (Guan-Ma full rank theorem on S^n)"
+    file: "CrtViscosity/Applications/SpaceformApps.lean"
+  - paper_ref: "Theorem 2.4 (Non-homogeneous sum_k psi_k sigma_k = phi on RoundSphere n)"
     declarations:
-      - "CrtViscosity.theorem_1_1_guan_ma_christoffel_minkowski"
-    file: "CrtViscosity/Applications/ConstantRankApps.lean"
-  - paper_ref: "Theorem 2.4 (Non-homogeneous sum_k psi_k sigma_k = phi on S^n)"
-    declarations:
+      - "CrtViscosity.theorem_2_4_nonhomogeneous_sphere"
+      - "CrtViscosity.theorem_2_4_nonhomogeneous_sphere_full_rank"
       - "CrtViscosity.theorem_2_4_nonhomogeneous_curvature"
       - "CrtViscosity.theorem_2_4_sphere_full_rank"
-    file: "CrtViscosity/Applications/ConstantRankApps.lean"
-  - paper_ref: "Theorem 2.5 (Spaceform hypersurfaces)"
+    file: "CrtViscosity/Applications/SpaceformApps.lean"
+  - paper_ref: "Hypersurface Gauss, Codazzi, Weingarten & compact elliptic point existence"
     declarations:
+      - "CrtViscosity.isLeviCivitaCodazzi_scalarSFF"
+      - "CrtViscosity.riemannCurvatureTensor_eq_gauss"
+      - "CrtViscosity.euclidean_coord_hessian"
+      - "CrtViscosity.euclidean_weingarten"
+      - "CrtViscosity.euclidean_exists_posDef_of_compact"
+    file: "CrtViscosity/Applications/HypersurfaceApps.lean"
+  - paper_ref: "Theorem 2.5 (Spaceform & Euclidean hypersurfaces)"
+    declarations:
+      - "CrtViscosity.theorem_2_5_spaceform_hypersurface_riemannian"
+      - "CrtViscosity.theorem_2_5_euclidean_hypersurface"
       - "CrtViscosity.theorem_2_5_spaceform_hypersurface"
-    file: "CrtViscosity/Applications/ConstantRankApps.lean"
+    file: "CrtViscosity/Applications/HypersurfaceApps.lean"
   - paper_ref: "Corollary 2.6 (Curvature measures type equations in R^{n+1})"
     declarations:
+      - "CrtViscosity.corollary_2_6_curvature_measures_euclidean"
       - "CrtViscosity.corollary_2_6_curvature_measures"
-    file: "CrtViscosity/Applications/ConstantRankApps.lean"
-  - paper_ref: "Concrete non-vacuity instantiations"
-    declarations:
-      - "CrtViscosity.euclideanRiemannianManifold"
-      - "CrtViscosity.traceCone"
-      - "CrtViscosity.traceCurvatureFn"
-    file: "CrtViscosity/Geometry/ConcreteInstances.lean"
+    file: "CrtViscosity/Applications/HypersurfaceApps.lean"
 
 notes:
   - "Source text formalized: arXiv:2012.03867v2 (Dec 2020), published as Calc. Var. PDE 62 (2023), Art. 98."
+  - "Built directly on genuine Mathlib + TauCeti smooth Riemannian manifolds, Levi-Civita connections, covariant derivatives, Riemann curvature tensors, smooth elementary symmetric functions sigma_k^{1/k} on Garding cones Gamma_k, RoundSphere n, HyperbolicSpace n, and codimension-1 hypersurfaces with proved Gauss/Codazzi/Weingarten equations."
+  - "Both [BIS6, p. 15] (principal-direction Hessian bound in Theorem 2.5 for Euclidean hypersurfaces) and elliptic-point existence on compact hypersurfaces in Corollary 2.6 are proved directly without axioms."
   - "Minor harmless prose typo noted in arXiv:2012.03867v2 (Theorem 3.4 proof): text states lambda_j - lambda_k >= lambda_j instead of 0 < lambda_j - lambda_k <= lambda_j; the displayed inequality -1/(lambda_j - lambda_k) <= -1/lambda_j is correct and formalized accordingly."
-  - "Background Riemannian differential geometry and smooth elementary symmetric curvature derivatives (not yet in Mathlib v4.37.0) are modeled as explicit Lean structures/hypotheses, with concrete non-vacuity instances proved in ConcreteInstances.lean."

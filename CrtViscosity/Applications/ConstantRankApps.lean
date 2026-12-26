@@ -497,7 +497,7 @@ theorem theorem_1_2_homogeneous_crt {M : Type*} [TopologicalSpace M] [ConnectedS
       τ x * f x - τ x * rotMat Q (Ψ.dA (α.val x)) m m * lam m := by
     have heuler : ∑ i : Fin n, rotMat Q (Ψ.dA (α.val x)) i i * lam i = f x := by
       rw [← hΨ_eq]
-      exact Ψ.euler_one_homog (α.val x) Q lam hQ hQ' hdiag
+      exact Ψ.euler_one_homog (α.val x) Q lam hQ hQ' hdiag (α.val_symm x) (hadm x)
     have hsplit : τ x * f x - τ x * rotMat Q (Ψ.dA (α.val x)) m m * lam m =
         ∑ i : Fin n, if i = m then 0 else τ x * (rotMat Q (Ψ.dA (α.val x)) i i * lam i) := by
       rw [Finset.sum_ite, Finset.sum_const_zero, zero_add]
@@ -717,7 +717,7 @@ theorem theorem_2_2_lp_christoffel_minkowski {M : Type*} [TopologicalSpace M] [C
       τM * lpCmRHS k p φ s x - τM * rotMat Q (Ψ.dA (α.val x)) m m * lam m := by
     have heuler : ∑ i : Fin n, rotMat Q (Ψ.dA (α.val x)) i i * lam i = lpCmRHS k p φ s x := by
       rw [← hpde_f x]
-      exact Ψ.euler_one_homog (α.val x) Q lam hQ hQ' hdiag
+      exact Ψ.euler_one_homog (α.val x) Q lam hQ hQ' hdiag (α.val_symm x) (hadm x)
     have hsplit : τM * lpCmRHS k p φ s x - τM * rotMat Q (Ψ.dA (α.val x)) m m * lam m =
         ∑ i : Fin n, if i = m then 0 else τM * (rotMat Q (Ψ.dA (α.val x)) i i * lam i) := by
       rw [Finset.sum_ite, Finset.sum_const_zero, zero_add]
@@ -958,57 +958,16 @@ theorem theorem_1_1_guan_ma_christoffel_minkowski {M : Type*} [TopologicalSpace 
 
 /-! ## Theorem 2.4: Non-Homogeneous Curvature Equation `∑_{k=1}^ℓ ψ_k σ_k = φ` on `𝕊^n` -/
 
-/-- Construct the non-homogeneous `PointwiseCurvatureFn` `F(A, x) = ∑_{j < ℓ} ψ_j(x) Ψ_j(A)^(j+1) - φ(x)`
+/-- Core non-homogeneous `PointwiseCurvatureCore` `F(A, x) = ∑_{j < ℓ} ψ_j(x) Ψ_j(A)^(j+1) - φ(x)`
 with `Φ^{pq,rs} = ∑_{j < ℓ} ((j+2)/(j+1)) ψ_j(x) σ_j^{pq} σ_j^{rs} / σ_j` from
-Bryan–Ivaki–Scheuer Theorem 2.4 (Eq. (2.13)–(2.14)). -/
-noncomputable def mkNonHomogSumF {M : Type*} [TopologicalSpace M] {n ℓ : ℕ} (hℓ : 1 ≤ ℓ)
+Bryan–Ivaki–Scheuer Theorem 2.4 (Eq. (2.13)–(2.14)), requiring no universal `local_bounds`/`pde_deriv2`. -/
+noncomputable def mkNonHomogSumFCore {M : Type*} [TopologicalSpace M] {n ℓ : ℕ} (hℓ : 1 ≤ ℓ)
     (RM : RiemannianManifold M n) (Γ : CurvatureCone n)
     (Ψ : Fin ℓ → HomogeneousCurvatureFn n Γ)
     (ψ : Fin ℓ → M → ℝ) (hψ_pos : ∀ j x, 0 < ψ j x)
     (dψ : Fin ℓ → M → Fin n → ℝ) (d2ψ : Fin ℓ → M → Fin n → Fin n → ℝ)
-    (φ : M → ℝ) (dφ : M → Fin n → ℝ) (d2φ : M → Fin n → Fin n → ℝ)
-    (hlocal_bnds : ∀ (α : SmoothSymTensor RM),
-      (∀ x, sortedEig (α.val_symm x) ∈ Γ.carrier) →
-      ∀ x₀ : M, ∃ U : Set M, IsOpen U ∧ x₀ ∈ U ∧
-        ∃ (lamF LamF Mbound : ℝ), 0 < lamF ∧ 0 ≤ LamF ∧ 0 ≤ Mbound ∧
-          ∀ x ∈ U,
-            let σ (j : Fin ℓ) (A : Matrix (Fin n) (Fin n) ℝ) := (Ψ j).val A ^ (j.val + 1)
-            let σ1 (j : Fin ℓ) (A : Matrix (Fin n) (Fin n) ℝ) (a b : Fin n) :=
-              ((j.val + 1 : ℕ) : ℝ) * (Ψ j).val A ^ j.val * (Ψ j).dA A a b
-            let σ2 (j : Fin ℓ) (A : Matrix (Fin n) (Fin n) ℝ) (a b c d : Fin n) :=
-              ((j.val + 1 : ℕ) : ℝ) * (Ψ j).val A ^ j.val * (Ψ j).d2A A a b c d +
-              ((j.val + 1 : ℕ) : ℝ) * (j.val : ℝ) * (Ψ j).val A ^ (j.val - 1) *
-                (Ψ j).dA A a b * (Ψ j).dA A c d
-            (∀ v : Fin n → ℝ, lamF * (∑ i, (v i) ^ 2) ≤
-              ∑ i, ∑ r, (∑ j : Fin ℓ, ψ j x * σ1 j (α.val x) i r) * v i * v r) ∧
-            (∀ i r, |∑ j : Fin ℓ, ψ j x * σ1 j (α.val x) i r| ≤ LamF) ∧
-            (∀ i r u v, |∑ j : Fin ℓ, ψ j x * σ2 j (α.val x) i r u v| ≤ Mbound) ∧
-            (∀ i r u v, |∑ j : Fin ℓ, ((((j.val + 1 : ℕ) : ℝ) + 1) / ((j.val + 1 : ℕ) : ℝ)) *
-              ψ j x * (σ1 j (α.val x) i r * σ1 j (α.val x) u v / σ j (α.val x))| ≤ Mbound) ∧
-            (∀ m i r, |∑ j : Fin ℓ, dψ j x m * σ1 j (α.val x) i r| ≤ Mbound) ∧
-            (∀ i r u v, |RM.Rm x i r u v| ≤ Mbound) ∧
-            (∀ a b c, |α.deriv1 x a b c| ≤ Mbound))
-    (hpde_d2 : ∀ (α : SmoothSymTensor RM),
-      (∀ x, (∑ j : Fin ℓ, ψ j x * (Ψ j).val (α.val x) ^ (j.val + 1)) - φ x = 0) →
-      ∀ (x : M) (Q : Matrix (Fin n) (Fin n) ℝ), Qᵀ * Q = 1 → Q * Qᵀ = 1 → ∀ m : Fin n,
-        let σ (j : Fin ℓ) (A : Matrix (Fin n) (Fin n) ℝ) := (Ψ j).val A ^ (j.val + 1)
-        let σ1 (j : Fin ℓ) (A : Matrix (Fin n) (Fin n) ℝ) (a b : Fin n) :=
-          ((j.val + 1 : ℕ) : ℝ) * (Ψ j).val A ^ j.val * (Ψ j).dA A a b
-        let σ2 (j : Fin ℓ) (A : Matrix (Fin n) (Fin n) ℝ) (a b c d : Fin n) :=
-          ((j.val + 1 : ℕ) : ℝ) * (Ψ j).val A ^ j.val * (Ψ j).d2A A a b c d +
-          ((j.val + 1 : ℕ) : ℝ) * (j.val : ℝ) * (Ψ j).val A ^ (j.val - 1) *
-            (Ψ j).dA A a b * (Ψ j).dA A c d
-        (∑ i, ∑ r, ∑ u, ∑ v,
-            rotTensor4 Q (fun a b c d => ∑ j : Fin ℓ, ψ j x * σ2 j (α.val x) a b c d) i r u v *
-              rotTensor3 Q (α.deriv1 x) i r m * rotTensor3 Q (α.deriv1 x) u v m) +
-        2 * (∑ i, ∑ r,
-            rotTensor3 Q (fun k a b => ∑ j : Fin ℓ, dψ j x k * σ1 j (α.val x) a b) m i r *
-              rotTensor3 Q (α.deriv1 x) i r m) +
-        (∑ i, ∑ r,
-            rotMat Q (Matrix.of fun a b => ∑ j : Fin ℓ, ψ j x * σ1 j (α.val x) a b) i r *
-              rotTensor4 Q (α.deriv2 x) i r m m) +
-        rotMat Q (Matrix.of fun a b => (∑ j : Fin ℓ, d2ψ j x a b * σ j (α.val x)) - d2φ x a b) m m = 0) :
-    PointwiseCurvatureFn RM Γ where
+    (φ : M → ℝ) (dφ : M → Fin n → ℝ) (d2φ : M → Fin n → Fin n → ℝ) :
+    PointwiseCurvatureCore RM Γ where
   val A x := (∑ j : Fin ℓ, ψ j x * (Ψ j).val A ^ (j.val + 1)) - φ x
   dA A x := Matrix.of fun a b =>
     ∑ j : Fin ℓ, ψ j x * (((j.val + 1 : ℕ) : ℝ) * (Ψ j).val A ^ j.val * (Ψ j).dA A a b)
@@ -1119,7 +1078,6 @@ noncomputable def mkNonHomogSumF {M : Type*} [TopologicalSpace M] {n ℓ : ℕ} 
           (Ψ j).dA (A + ε • (1 : Matrix (Fin n) (Fin n) ℝ)) c d) 0 :=
       (continuousAt_const.mul (hval.pow j.val)).mul ((Ψ j).dA_cont_eps A hA hadm c d)
     exact continuousAt_const.mul ((h1.mul h2).div (hval.pow (j.val + 1)) hσne)
-  local_bounds α hadm x₀ := hlocal_bnds α hadm x₀
   phi_inverse_concave B Q x μ hQ hQ' hdiag hμ η hη := by
     have hB : B.IsHermitian := by
       have hB_eq : B = Q * Matrix.diagonal μ * Qᵀ := by
@@ -1276,16 +1234,63 @@ noncomputable def mkNonHomogSumF {M : Type*} [TopologicalSpace M] {n ℓ : ℕ} 
     rw [hcast, hsub1, hsub2] at hj
     have hmul := mul_le_mul_of_nonneg_left hj (le_of_lt (hψ_pos j x))
     linarith
+
+/-- Construct the full `PointwiseCurvatureFn` from `mkNonHomogSumFCore`. -/
+noncomputable def mkNonHomogSumF {M : Type*} [TopologicalSpace M] {n ℓ : ℕ} (hℓ : 1 ≤ ℓ)
+    (RM : RiemannianManifold M n) (Γ : CurvatureCone n)
+    (Ψ : Fin ℓ → HomogeneousCurvatureFn n Γ)
+    (ψ : Fin ℓ → M → ℝ) (hψ_pos : ∀ j x, 0 < ψ j x)
+    (dψ : Fin ℓ → M → Fin n → ℝ) (d2ψ : Fin ℓ → M → Fin n → Fin n → ℝ)
+    (φ : M → ℝ) (dφ : M → Fin n → ℝ) (d2φ : M → Fin n → Fin n → ℝ)
+    (hlocal_bnds : ∀ (α : SmoothSymTensor RM),
+      (∀ x, sortedEig (α.val_symm x) ∈ Γ.carrier) →
+      ∀ x₀ : M, ∃ U : Set M, IsOpen U ∧ x₀ ∈ U ∧
+        ∃ (lamF LamF Mbound : ℝ), 0 < lamF ∧ 0 ≤ LamF ∧ 0 ≤ Mbound ∧
+          ∀ x ∈ U,
+            let σ (j : Fin ℓ) (A : Matrix (Fin n) (Fin n) ℝ) := (Ψ j).val A ^ (j.val + 1)
+            let σ1 (j : Fin ℓ) (A : Matrix (Fin n) (Fin n) ℝ) (a b : Fin n) :=
+              ((j.val + 1 : ℕ) : ℝ) * (Ψ j).val A ^ j.val * (Ψ j).dA A a b
+            let σ2 (j : Fin ℓ) (A : Matrix (Fin n) (Fin n) ℝ) (a b c d : Fin n) :=
+              ((j.val + 1 : ℕ) : ℝ) * (Ψ j).val A ^ j.val * (Ψ j).d2A A a b c d +
+              ((j.val + 1 : ℕ) : ℝ) * (j.val : ℝ) * (Ψ j).val A ^ (j.val - 1) *
+                (Ψ j).dA A a b * (Ψ j).dA A c d
+            (∀ v : Fin n → ℝ, lamF * (∑ i, (v i) ^ 2) ≤
+              ∑ i, ∑ r, (∑ j : Fin ℓ, ψ j x * σ1 j (α.val x) i r) * v i * v r) ∧
+            (∀ i r, |∑ j : Fin ℓ, ψ j x * σ1 j (α.val x) i r| ≤ LamF) ∧
+            (∀ i r u v, |∑ j : Fin ℓ, ψ j x * σ2 j (α.val x) i r u v| ≤ Mbound) ∧
+            (∀ i r u v, |∑ j : Fin ℓ, ((((j.val + 1 : ℕ) : ℝ) + 1) / ((j.val + 1 : ℕ) : ℝ)) *
+              ψ j x * (σ1 j (α.val x) i r * σ1 j (α.val x) u v / σ j (α.val x))| ≤ Mbound) ∧
+            (∀ m i r, |∑ j : Fin ℓ, dψ j x m * σ1 j (α.val x) i r| ≤ Mbound) ∧
+            (∀ i r u v, |RM.Rm x i r u v| ≤ Mbound) ∧
+            (∀ a b c, |α.deriv1 x a b c| ≤ Mbound))
+    (hpde_d2 : ∀ (α : SmoothSymTensor RM),
+      (∀ x, (∑ j : Fin ℓ, ψ j x * (Ψ j).val (α.val x) ^ (j.val + 1)) - φ x = 0) →
+      ∀ (x : M) (Q : Matrix (Fin n) (Fin n) ℝ), Qᵀ * Q = 1 → Q * Qᵀ = 1 → ∀ m : Fin n,
+        let σ (j : Fin ℓ) (A : Matrix (Fin n) (Fin n) ℝ) := (Ψ j).val A ^ (j.val + 1)
+        let σ1 (j : Fin ℓ) (A : Matrix (Fin n) (Fin n) ℝ) (a b : Fin n) :=
+          ((j.val + 1 : ℕ) : ℝ) * (Ψ j).val A ^ j.val * (Ψ j).dA A a b
+        let σ2 (j : Fin ℓ) (A : Matrix (Fin n) (Fin n) ℝ) (a b c d : Fin n) :=
+          ((j.val + 1 : ℕ) : ℝ) * (Ψ j).val A ^ j.val * (Ψ j).d2A A a b c d +
+          ((j.val + 1 : ℕ) : ℝ) * (j.val : ℝ) * (Ψ j).val A ^ (j.val - 1) *
+            (Ψ j).dA A a b * (Ψ j).dA A c d
+        (∑ i, ∑ r, ∑ u, ∑ v,
+            rotTensor4 Q (fun a b c d => ∑ j : Fin ℓ, ψ j x * σ2 j (α.val x) a b c d) i r u v *
+              rotTensor3 Q (α.deriv1 x) i r m * rotTensor3 Q (α.deriv1 x) u v m) +
+        2 * (∑ i, ∑ r,
+            rotTensor3 Q (fun k a b => ∑ j : Fin ℓ, dψ j x k * σ1 j (α.val x) a b) m i r *
+              rotTensor3 Q (α.deriv1 x) i r m) +
+        (∑ i, ∑ r,
+            rotMat Q (Matrix.of fun a b => ∑ j : Fin ℓ, ψ j x * σ1 j (α.val x) a b) i r *
+              rotTensor4 Q (α.deriv2 x) i r m m) +
+        rotMat Q (Matrix.of fun a b => (∑ j : Fin ℓ, d2ψ j x a b * σ j (α.val x)) - d2φ x a b) m m = 0) :
+    PointwiseCurvatureFn RM Γ where
+  toPointwiseCurvatureCore := mkNonHomogSumFCore hℓ RM Γ Ψ ψ hψ_pos dψ d2ψ φ dφ d2φ
+  local_bounds α hadm x₀ := hlocal_bnds α hadm x₀
   pde_deriv2 α hpde x Q hQ hQ' m := hpde_d2 α hpde x Q hQ hQ' m
 
-/-- **Bryan–Ivaki–Scheuer Theorem 2.4 (`non-homogeneous-appl`)**:
-On the connected unit sphere `(𝕊^n, g, ∇)` (`R_{imim} = 1 - δ_{im}`), let `φ > 0` satisfy
-`φ g - ∇^2 φ ≥ 0`, `ψ_ℓ ≡ 1`, and `0 < ψ_k` for `1 ≤ k ≤ ℓ - 1` satisfy
-`∇^2 ψ_k - (k / (k + 1)) (∇ψ_k ⊗ ∇ψ_k) / ψ_k + (k - 1) ψ_k g ≥ 0`.
-If `α` is a `Γ_ℓ`-admissible, Codazzi, non-negative symmetric `2`-tensor satisfying
-`∑_{k=1}^ℓ ψ_k(x) σ_k(α) = φ(x)` (where `σ_k = Ψ_k^k` with each `Ψ_k` satisfying Assumption 2.1),
-then `α` has **constant rank** on `𝕊^n`. -/
-theorem theorem_2_4_nonhomogeneous_curvature {M : Type*} [TopologicalSpace M] [ConnectedSpace M]
+/-- Core version of **Bryan–Ivaki–Scheuer Theorem 2.4** requiring `hlocal_bnds` and `hpde_d2`
+only for the specific solution tensor `α`. -/
+theorem theorem_2_4_nonhomogeneous_curvature_core {M : Type*} [TopologicalSpace M] [ConnectedSpace M]
     {n ℓ : ℕ} (hℓ : 1 ≤ ℓ) {RM : RiemannianManifold M n} {Γ : CurvatureCone n}
     (Ψ : Fin ℓ → HomogeneousCurvatureFn n Γ)
     (hsec : ∀ (x : M) (Q : Matrix (Fin n) (Fin n) ℝ), Qᵀ * Q = 1 → Q * Qᵀ = 1 →
@@ -1309,8 +1314,7 @@ theorem theorem_2_4_nonhomogeneous_curvature {M : Type*} [TopologicalSpace M] [C
     (hpsd : ∀ x, (α.val x).PosSemidef)
     (hadm : ∀ x, sortedEig (α.val_symm x) ∈ Γ.carrier)
     (hpde : ∀ x, ∑ j : Fin ℓ, ψ j x * (Ψ j).val (α.val x) ^ (j.val + 1) = φ x)
-    (hlocal_bnds : ∀ (α' : SmoothSymTensor RM),
-      (∀ x, sortedEig (α'.val_symm x) ∈ Γ.carrier) →
+    (hlocal_bnds :
       ∀ x₀ : M, ∃ U : Set M, IsOpen U ∧ x₀ ∈ U ∧
         ∃ (lamF LamF Mbound : ℝ), 0 < lamF ∧ 0 ≤ LamF ∧ 0 ≤ Mbound ∧
           ∀ x ∈ U,
@@ -1322,16 +1326,15 @@ theorem theorem_2_4_nonhomogeneous_curvature {M : Type*} [TopologicalSpace M] [C
               ((j.val + 1 : ℕ) : ℝ) * (j.val : ℝ) * (Ψ j).val A ^ (j.val - 1) *
                 (Ψ j).dA A a b * (Ψ j).dA A c d
             (∀ v : Fin n → ℝ, lamF * (∑ i, (v i) ^ 2) ≤
-              ∑ i, ∑ r, (∑ j : Fin ℓ, ψ j x * σ1 j (α'.val x) i r) * v i * v r) ∧
-            (∀ i r, |∑ j : Fin ℓ, ψ j x * σ1 j (α'.val x) i r| ≤ LamF) ∧
-            (∀ i r u v, |∑ j : Fin ℓ, ψ j x * σ2 j (α'.val x) i r u v| ≤ Mbound) ∧
+              ∑ i, ∑ r, (∑ j : Fin ℓ, ψ j x * σ1 j (α.val x) i r) * v i * v r) ∧
+            (∀ i r, |∑ j : Fin ℓ, ψ j x * σ1 j (α.val x) i r| ≤ LamF) ∧
+            (∀ i r u v, |∑ j : Fin ℓ, ψ j x * σ2 j (α.val x) i r u v| ≤ Mbound) ∧
             (∀ i r u v, |∑ j : Fin ℓ, ((((j.val + 1 : ℕ) : ℝ) + 1) / ((j.val + 1 : ℕ) : ℝ)) *
-              ψ j x * (σ1 j (α'.val x) i r * σ1 j (α'.val x) u v / σ j (α'.val x))| ≤ Mbound) ∧
-            (∀ m i r, |∑ j : Fin ℓ, dψ j x m * σ1 j (α'.val x) i r| ≤ Mbound) ∧
+              ψ j x * (σ1 j (α.val x) i r * σ1 j (α.val x) u v / σ j (α.val x))| ≤ Mbound) ∧
+            (∀ m i r, |∑ j : Fin ℓ, dψ j x m * σ1 j (α.val x) i r| ≤ Mbound) ∧
             (∀ i r u v, |RM.Rm x i r u v| ≤ Mbound) ∧
-            (∀ a b c, |α'.deriv1 x a b c| ≤ Mbound))
-    (hpde_d2 : ∀ (α' : SmoothSymTensor RM),
-      (∀ x, (∑ j : Fin ℓ, ψ j x * (Ψ j).val (α'.val x) ^ (j.val + 1)) - φ x = 0) →
+            (∀ a b c, |α.deriv1 x a b c| ≤ Mbound))
+    (hpde_d2 :
       ∀ (x : M) (Q : Matrix (Fin n) (Fin n) ℝ), Qᵀ * Q = 1 → Q * Qᵀ = 1 → ∀ m : Fin n,
         let σ (j : Fin ℓ) (A : Matrix (Fin n) (Fin n) ℝ) := (Ψ j).val A ^ (j.val + 1)
         let σ1 (j : Fin ℓ) (A : Matrix (Fin n) (Fin n) ℝ) (a b : Fin n) :=
@@ -1341,23 +1344,22 @@ theorem theorem_2_4_nonhomogeneous_curvature {M : Type*} [TopologicalSpace M] [C
           ((j.val + 1 : ℕ) : ℝ) * (j.val : ℝ) * (Ψ j).val A ^ (j.val - 1) *
             (Ψ j).dA A a b * (Ψ j).dA A c d
         (∑ i, ∑ r, ∑ u, ∑ v,
-            rotTensor4 Q (fun a b c d => ∑ j : Fin ℓ, ψ j x * σ2 j (α'.val x) a b c d) i r u v *
-              rotTensor3 Q (α'.deriv1 x) i r m * rotTensor3 Q (α'.deriv1 x) u v m) +
+            rotTensor4 Q (fun a b c d => ∑ j : Fin ℓ, ψ j x * σ2 j (α.val x) a b c d) i r u v *
+              rotTensor3 Q (α.deriv1 x) i r m * rotTensor3 Q (α.deriv1 x) u v m) +
         2 * (∑ i, ∑ r,
-            rotTensor3 Q (fun k a b => ∑ j : Fin ℓ, dψ j x k * σ1 j (α'.val x) a b) m i r *
-              rotTensor3 Q (α'.deriv1 x) i r m) +
+            rotTensor3 Q (fun k a b => ∑ j : Fin ℓ, dψ j x k * σ1 j (α.val x) a b) m i r *
+              rotTensor3 Q (α.deriv1 x) i r m) +
         (∑ i, ∑ r,
-            rotMat Q (Matrix.of fun a b => ∑ j : Fin ℓ, ψ j x * σ1 j (α'.val x) a b) i r *
-              rotTensor4 Q (α'.deriv2 x) i r m m) +
-        rotMat Q (Matrix.of fun a b => (∑ j : Fin ℓ, d2ψ j x a b * σ j (α'.val x)) - d2φ x a b) m m = 0) :
+            rotMat Q (Matrix.of fun a b => ∑ j : Fin ℓ, ψ j x * σ1 j (α.val x) a b) i r *
+              rotTensor4 Q (α.deriv2 x) i r m m) +
+        rotMat Q (Matrix.of fun a b => (∑ j : Fin ℓ, d2ψ j x a b * σ j (α.val x)) - d2φ x a b) m m = 0) :
     ∀ x y : M,
       Module.finrank ℝ (LinearMap.ker (Matrix.toEuclideanLin (α.val x))) =
       Module.finrank ℝ (LinearMap.ker (Matrix.toEuclideanLin (α.val y))) := by
-  let F := mkNonHomogSumF hℓ RM Γ Ψ ψ hψ_pos dψ d2ψ φ dφ d2φ hlocal_bnds hpde_d2
-  refine theorem_1_5_nonhomogeneous_crt F α hcod hpsd hadm
-    (fun x => by simp [F, mkNonHomogSumF, hpde x]) ?_
+  let F := mkNonHomogSumFCore hℓ RM Γ Ψ ψ hψ_pos dψ d2ψ φ dφ d2φ
+  refine theorem_1_5_nonhomogeneous_crt_core F α hcod hpsd hadm hlocal_bnds hpde_d2 ?_
   intro x₀
-  obtain ⟨U, hUo, hx₀, lamF, LamF, Mb, hlamF, hLamF, hMb, hU⟩ := hlocal_bnds α hadm x₀
+  obtain ⟨U, hUo, hx₀, lamF, LamF, Mb, hlamF, hLamF, hMb, hU⟩ := hlocal_bnds x₀
   refine ⟨U, hUo, hx₀, (n : ℝ) ^ 2 * LamF, by positivity, ?_⟩
   intro x hx Q lam hQ hQ' hdiag m
   obtain ⟨hF_ell, hF_bnd, _, _, _, _, _⟩ := hU x hx
@@ -1414,7 +1416,7 @@ theorem theorem_2_4_nonhomogeneous_curvature {M : Type*} [TopologicalSpace M] [C
     have hsplit : rotMat Q (Matrix.of (F.d2x (α.val x) x)) m m =
         rotMat Q (Matrix.of fun a b => ∑ j : Fin ℓ, (Matrix.of fun u v => σ j * d2ψ j x u v) a b) m m -
         rotMat Q (Matrix.of (d2φ x)) m m := by
-      simp only [F, mkNonHomogSumF, σ, rotMat_apply, Matrix.of_apply, mul_sub, Finset.sum_sub_distrib]
+      simp only [F, mkNonHomogSumFCore, σ, rotMat_apply, Matrix.of_apply, mul_sub, Finset.sum_sub_distrib]
       refine congrArg (· - _) (Finset.sum_congr rfl fun p _ => Finset.sum_congr rfl fun q _ => ?_)
       congr 1; refine Finset.sum_congr rfl fun j _ => by ring
     rw [hsplit, rotMat_finset_sum]
@@ -1467,14 +1469,14 @@ theorem theorem_2_4_nonhomogeneous_curvature {M : Type*} [TopologicalSpace M] [C
       have hrew : F.dA (α.val x) x = Matrix.of fun a b =>
           ∑ j : Fin ℓ, (Matrix.of fun u v =>
             (ψ j x * ((j.val + 1 : ℕ) : ℝ) * (Ψ j).val (α.val x) ^ j.val) * (Ψ j).dA (α.val x) u v) a b := by
-        ext a b; simp only [F, mkNonHomogSumF, Matrix.of_apply]
+        ext a b; simp only [F, mkNonHomogSumFCore, Matrix.of_apply]
         refine Finset.sum_congr rfl fun j _ => by ring
       rw [hrew, rotMat_finset_sum]
       refine Finset.sum_congr rfl fun j _ => rotMat_const_mul Q ((Ψ j).dA (α.val x)) _ i i
     simp_rw [hdiag_F, Finset.sum_mul]
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun j _ => ?_
-    have heul := (Ψ j).euler_one_homog (α.val x) Q lam hQ hQ' hdiag
+    have heul := (Ψ j).euler_one_homog (α.val x) Q lam hQ hQ' hdiag (α.val_symm x) (hadm x)
     have hrew : ∑ i : Fin n, (ψ j x * ((j.val + 1 : ℕ) : ℝ) * (Ψ j).val (α.val x) ^ j.val) *
         rotMat Q ((Ψ j).dA (α.val x)) i i * lam i =
         ((j.val + 1 : ℕ) : ℝ) * ψ j x * (Ψ j).val (α.val x) ^ j.val *
@@ -1565,9 +1567,88 @@ theorem theorem_2_4_nonhomogeneous_curvature {M : Type*} [TopologicalSpace M] [C
     have : 0 ≤ ((n : ℝ) ^ 2 * LamF) *
         Real.sqrt (∑ a : Fin n, (rotTensor3 Q (α.deriv1 x) m m a) ^ 2) := by positivity
     linarith
-  unfold omegaF
+  unfold omegaFCore
   rw [hPhi_val, hd2x_val, hdxdA_val, hcurv_eq]
   linarith
+
+/-- **Bryan–Ivaki–Scheuer Theorem 2.4 (`non-homogeneous-appl`)**:
+On the connected unit sphere `(𝕊^n, g, ∇)` (`R_{imim} = 1 - δ_{im}`), let `φ > 0` satisfy
+`φ g - ∇^2 φ ≥ 0`, `ψ_ℓ ≡ 1`, and `0 < ψ_k` for `1 ≤ k ≤ ℓ - 1` satisfy
+`∇^2 ψ_k - (k / (k + 1)) (∇ψ_k ⊗ ∇ψ_k) / ψ_k + (k - 1) ψ_k g ≥ 0`.
+If `α` is a `Γ_ℓ`-admissible, Codazzi, non-negative symmetric `2`-tensor satisfying
+`∑_{k=1}^ℓ ψ_k(x) σ_k(α) = φ(x)` (where `σ_k = Ψ_k^k` with each `Ψ_k` satisfying Assumption 2.1),
+then `α` has **constant rank** on `𝕊^n`. -/
+theorem theorem_2_4_nonhomogeneous_curvature {M : Type*} [TopologicalSpace M] [ConnectedSpace M]
+    {n ℓ : ℕ} (hℓ : 1 ≤ ℓ) {RM : RiemannianManifold M n} {Γ : CurvatureCone n}
+    (Ψ : Fin ℓ → HomogeneousCurvatureFn n Γ)
+    (hsec : ∀ (x : M) (Q : Matrix (Fin n) (Fin n) ℝ), Qᵀ * Q = 1 → Q * Qᵀ = 1 →
+      ∀ i m : Fin n, i ≠ m → (1 : ℝ) ≤ rotTensor4 Q (RM.Rm x) i m i m)
+    (ψ : Fin ℓ → M → ℝ) (hψ_pos : ∀ j x, 0 < ψ j x)
+    (dψ : Fin ℓ → M → Fin n → ℝ) (d2ψ : Fin ℓ → M → Fin n → Fin n → ℝ)
+    (hψ_last : ∀ x, ψ ⟨ℓ - 1, by omega⟩ x = 1)
+    (hdψ_last : ∀ x m, dψ ⟨ℓ - 1, by omega⟩ x m = 0)
+    (hd2ψ_last : ∀ x a b, d2ψ ⟨ℓ - 1, by omega⟩ x a b = 0)
+    (hψ_cond : ∀ (j : Fin ℓ), j.val < ℓ - 1 →
+      ∀ (x : M) (Q : Matrix (Fin n) (Fin n) ℝ), Qᵀ * Q = 1 → Q * Qᵀ = 1 → ∀ m : Fin n,
+        0 ≤ rotMat Q (Matrix.of (d2ψ j x)) m m -
+            (((j.val + 1 : ℕ) : ℝ) / (((j.val + 1 : ℕ) : ℝ) + 1)) *
+              ((rotVec Q (dψ j x) m) ^ 2 / ψ j x) +
+            (j.val : ℝ) * ψ j x)
+    (φ : M → ℝ) (dφ : M → Fin n → ℝ) (d2φ : M → Fin n → Fin n → ℝ)
+    (hφ_cond : ∀ (x : M) (Q : Matrix (Fin n) (Fin n) ℝ), Qᵀ * Q = 1 → Q * Qᵀ = 1 → ∀ m : Fin n,
+      0 ≤ φ x - rotMat Q (Matrix.of (d2φ x)) m m)
+    (α : SmoothSymTensor RM)
+    (hcod : IsCodazzi α)
+    (hpsd : ∀ x, (α.val x).PosSemidef)
+    (hadm : ∀ x, sortedEig (α.val_symm x) ∈ Γ.carrier)
+    (hpde : ∀ x, ∑ j : Fin ℓ, ψ j x * (Ψ j).val (α.val x) ^ (j.val + 1) = φ x)
+    (hlocal_bnds : ∀ (α' : SmoothSymTensor RM),
+      (∀ x, sortedEig (α'.val_symm x) ∈ Γ.carrier) →
+      ∀ x₀ : M, ∃ U : Set M, IsOpen U ∧ x₀ ∈ U ∧
+        ∃ (lamF LamF Mbound : ℝ), 0 < lamF ∧ 0 ≤ LamF ∧ 0 ≤ Mbound ∧
+          ∀ x ∈ U,
+            let σ (j : Fin ℓ) (A : Matrix (Fin n) (Fin n) ℝ) := (Ψ j).val A ^ (j.val + 1)
+            let σ1 (j : Fin ℓ) (A : Matrix (Fin n) (Fin n) ℝ) (a b : Fin n) :=
+              ((j.val + 1 : ℕ) : ℝ) * (Ψ j).val A ^ j.val * (Ψ j).dA A a b
+            let σ2 (j : Fin ℓ) (A : Matrix (Fin n) (Fin n) ℝ) (a b c d : Fin n) :=
+              ((j.val + 1 : ℕ) : ℝ) * (Ψ j).val A ^ j.val * (Ψ j).d2A A a b c d +
+              ((j.val + 1 : ℕ) : ℝ) * (j.val : ℝ) * (Ψ j).val A ^ (j.val - 1) *
+                (Ψ j).dA A a b * (Ψ j).dA A c d
+            (∀ v : Fin n → ℝ, lamF * (∑ i, (v i) ^ 2) ≤
+              ∑ i, ∑ r, (∑ j : Fin ℓ, ψ j x * σ1 j (α'.val x) i r) * v i * v r) ∧
+            (∀ i r, |∑ j : Fin ℓ, ψ j x * σ1 j (α'.val x) i r| ≤ LamF) ∧
+            (∀ i r u v, |∑ j : Fin ℓ, ψ j x * σ2 j (α'.val x) i r u v| ≤ Mbound) ∧
+            (∀ i r u v, |∑ j : Fin ℓ, ((((j.val + 1 : ℕ) : ℝ) + 1) / ((j.val + 1 : ℕ) : ℝ)) *
+              ψ j x * (σ1 j (α'.val x) i r * σ1 j (α'.val x) u v / σ j (α'.val x))| ≤ Mbound) ∧
+            (∀ m i r, |∑ j : Fin ℓ, dψ j x m * σ1 j (α'.val x) i r| ≤ Mbound) ∧
+            (∀ i r u v, |RM.Rm x i r u v| ≤ Mbound) ∧
+            (∀ a b c, |α'.deriv1 x a b c| ≤ Mbound))
+    (hpde_d2 : ∀ (α' : SmoothSymTensor RM),
+      (∀ x, (∑ j : Fin ℓ, ψ j x * (Ψ j).val (α'.val x) ^ (j.val + 1)) - φ x = 0) →
+      ∀ (x : M) (Q : Matrix (Fin n) (Fin n) ℝ), Qᵀ * Q = 1 → Q * Qᵀ = 1 → ∀ m : Fin n,
+        let σ (j : Fin ℓ) (A : Matrix (Fin n) (Fin n) ℝ) := (Ψ j).val A ^ (j.val + 1)
+        let σ1 (j : Fin ℓ) (A : Matrix (Fin n) (Fin n) ℝ) (a b : Fin n) :=
+          ((j.val + 1 : ℕ) : ℝ) * (Ψ j).val A ^ j.val * (Ψ j).dA A a b
+        let σ2 (j : Fin ℓ) (A : Matrix (Fin n) (Fin n) ℝ) (a b c d : Fin n) :=
+          ((j.val + 1 : ℕ) : ℝ) * (Ψ j).val A ^ j.val * (Ψ j).d2A A a b c d +
+          ((j.val + 1 : ℕ) : ℝ) * (j.val : ℝ) * (Ψ j).val A ^ (j.val - 1) *
+            (Ψ j).dA A a b * (Ψ j).dA A c d
+        (∑ i, ∑ r, ∑ u, ∑ v,
+            rotTensor4 Q (fun a b c d => ∑ j : Fin ℓ, ψ j x * σ2 j (α'.val x) a b c d) i r u v *
+              rotTensor3 Q (α'.deriv1 x) i r m * rotTensor3 Q (α'.deriv1 x) u v m) +
+        2 * (∑ i, ∑ r,
+            rotTensor3 Q (fun k a b => ∑ j : Fin ℓ, dψ j x k * σ1 j (α'.val x) a b) m i r *
+              rotTensor3 Q (α'.deriv1 x) i r m) +
+        (∑ i, ∑ r,
+            rotMat Q (Matrix.of fun a b => ∑ j : Fin ℓ, ψ j x * σ1 j (α'.val x) a b) i r *
+              rotTensor4 Q (α'.deriv2 x) i r m m) +
+        rotMat Q (Matrix.of fun a b => (∑ j : Fin ℓ, d2ψ j x a b * σ j (α'.val x)) - d2φ x a b) m m = 0) :
+    ∀ x y : M,
+      Module.finrank ℝ (LinearMap.ker (Matrix.toEuclideanLin (α.val x))) =
+      Module.finrank ℝ (LinearMap.ker (Matrix.toEuclideanLin (α.val y))) :=
+  theorem_2_4_nonhomogeneous_curvature_core hℓ Ψ hsec ψ hψ_pos dψ d2ψ hψ_last hdψ_last hd2ψ_last
+    hψ_cond φ dφ d2φ hφ_cond α hcod hpsd hadm hpde (hlocal_bnds α hadm)
+    (hpde_d2 α (fun x => sub_eq_zero.mpr (hpde x)))
 
 /-- Second half of **Bryan–Ivaki–Scheuer Theorem 2.4**: when `α = r_{𝕊^n}[s] ≥ 0` on compact `𝕊^n`
 for some positive smooth `s`, `α` is strictly positive definite everywhere! -/
@@ -1711,18 +1792,18 @@ theorem theorem_2_5_spaceform_hypersurface {M : Type*} [TopologicalSpace M] [Con
   intro x₀
   obtain ⟨U₁, hU₁o, hx₀₁, lamF, LamF, Mb, hlamF, hLamF, hMb, hU₁⟩ := hlocal_bnds h hadm x₀
   obtain ⟨U₂, hU₂o, hx₀₂, c_bis, hc_bis, hU₂⟩ := hbis6 x₀
-  have hnorm_cont : Continuous (fun x => ∑ a : Fin n, ∑ b : Fin n, |h.val x a b|) :=
-    continuous_finset_sum' Finset.univ _ fun a _ =>
-      continuous_finset_sum' Finset.univ _ fun b _ =>
-        ((continuous_apply b).comp ((continuous_apply a).comp h.val_cont)).abs
-  let Mh : ℝ := (∑ a : Fin n, ∑ b : Fin n, |h.val x₀ a b|) + 1
-  have hMh_nn : 0 ≤ Mh := by
-    have : 0 ≤ ∑ a : Fin n, ∑ b : Fin n, |h.val x₀ a b| :=
-      Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => abs_nonneg _
+  have hnorm_cont : Continuous (fun x => ∑ a : Fin n, ∑ b : Fin n, (h.val x a b) ^ 2) :=
+    h.continuous_frob_norm_sq
+  let MhSq : ℝ := (∑ a : Fin n, ∑ b : Fin n, (h.val x₀ a b) ^ 2) + 1
+  have hMhSq_pos : 0 < MhSq := by
+    have : 0 ≤ ∑ a : Fin n, ∑ b : Fin n, (h.val x₀ a b) ^ 2 :=
+      Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _
     linarith
-  let U₃ : Set M := {x : M | (∑ a : Fin n, ∑ b : Fin n, |h.val x a b|) < Mh}
+  let Mh : ℝ := Real.sqrt MhSq
+  have hMh_nn : 0 ≤ Mh := Real.sqrt_nonneg _
+  let U₃ : Set M := {x : M | (∑ a : Fin n, ∑ b : Fin n, (h.val x a b) ^ 2) < MhSq}
   have hU₃o : IsOpen U₃ := isOpen_Iio.preimage hnorm_cont
-  have hx₀₃ : x₀ ∈ U₃ := by simp [U₃, Mh]
+  have hx₀₃ : x₀ ∈ U₃ := by simp [U₃, MhSq]
   let c_ext : ℝ := |σ| * ((n : ℝ) * ((n : ℝ) ^ 2 * LamF) * Mh ^ 2) + |τN| * ((n : ℝ) ^ 2 * LamF)
   let cω : ℝ := c_bis + c_ext
   refine ⟨(U₁ ∩ U₂) ∩ U₃, (hU₁o.inter hU₂o).inter hU₃o, ⟨⟨hx₀₁, hx₀₂⟩, hx₀₃⟩, cω, by positivity, ?_⟩
@@ -1733,24 +1814,21 @@ theorem theorem_2_5_spaceform_hypersurface {M : Type*} [TopologicalSpace M] [Con
     rotMat_diag_bounds hQ hLamF hF_ell hF_bnd i
   have hκ_nn : ∀ i : Fin n, 0 ≤ κ i := posSemidef_diag_nonneg (hpsd x) hdiag
   have hκ_le : ∀ i : Fin n, κ i ≤ Mh := fun i => by
-    have hi_eq : κ i = rotMat Q (h.val x) i i := by
-      have hm := congrFun (congrFun hdiag i) i
-      simpa [Matrix.diagonal_apply] using hm.symm
-    rw [hi_eq, rotMat_apply]
-    have hle1 : ∑ p, ∑ q, Q p i * Q q i * h.val x p q ≤
-        ∑ p, ∑ q, |h.val x p q| := by
-      refine Finset.sum_le_sum fun p _ => Finset.sum_le_sum fun q _ => ?_
-      have h1 : Q p i * Q q i * h.val x p q ≤ |Q p i * Q q i * h.val x p q| := le_abs_self _
-      rw [abs_mul, abs_mul] at h1
-      have hQp := abs_entry_le_one_of_orth hQ p i
-      have hQq := abs_entry_le_one_of_orth hQ q i
-      have hprod : |Q p i| * |Q q i| ≤ 1 := by
-        have := mul_le_mul hQp hQq (abs_nonneg _) zero_le_one
-        linarith
-      have := mul_le_mul_of_nonneg_right hprod (abs_nonneg (h.val x p q))
+    have hsq_le : (κ i) ^ 2 ≤ MhSq := by
+      have hfrob := frob_sq_rotMat hQ hQ' (h.val_symm x)
+      rw [hdiag] at hfrob
+      have hdiag_frob : ∑ a : Fin n, ∑ b : Fin n, (Matrix.diagonal κ a b) ^ 2 = ∑ a : Fin n, (κ a) ^ 2 := by
+        refine Finset.sum_congr rfl fun a _ => ?_
+        rw [Finset.sum_eq_single a]
+        · simp
+        · intro b _ hb; simp [Matrix.diagonal_apply, hb.symm]
+        · intro ha; exact (ha (Finset.mem_univ a)).elim
+      have hsingle : (κ i) ^ 2 ≤ ∑ a : Fin n, (κ a) ^ 2 :=
+        Finset.single_le_sum (fun a _ => sq_nonneg (κ a)) (Finset.mem_univ i)
+      have hx₃' : (∑ a : Fin n, ∑ b : Fin n, (h.val x a b) ^ 2) < MhSq := hx₃
       linarith
-    have hx₃' : (∑ p : Fin n, ∑ q : Fin n, |h.val x p q|) < Mh := hx₃
-    linarith
+    have hsq_Mh : (κ i) ^ 2 ≤ Mh ^ 2 := by rwa [Real.sq_sqrt (le_of_lt hMhSq_pos)]
+    nlinarith [hκ_nn i, hMh_nn]
   have homega_eq := omegaF_mkHomogeneousF_eval Ψ h f df d2f hlocal_bnds hpde_d2
     x (hpde x) Q κ hQ hQ' hdiag m (hpde_d1 x Q hQ hQ' m)
   have hRm_mm : rotTensor4 Q (RM.Rm x) m m m m = 0 :=
@@ -1761,7 +1839,7 @@ theorem theorem_2_5_spaceform_hypersurface {M : Type*} [TopologicalSpace M] [Con
       (τN * f x - τN * rotMat Q (Ψ.dA (h.val x)) m m * κ m) := by
     have heuler : ∑ i : Fin n, rotMat Q (Ψ.dA (h.val x)) i i * κ i = f x := by
       rw [← hpde x]
-      exact Ψ.euler_one_homog (h.val x) Q κ hQ hQ' hdiag
+      exact Ψ.euler_one_homog (h.val x) Q κ hQ hQ' hdiag (h.val_symm x) (hadm x)
     have hambient : τN * f x - τN * rotMat Q (Ψ.dA (h.val x)) m m * κ m =
         ∑ i : Fin n, if i = m then 0 else τN * (rotMat Q (Ψ.dA (h.val x)) i i * κ i) := by
       rw [Finset.sum_ite, Finset.sum_const_zero, zero_add]

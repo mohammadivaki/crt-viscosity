@@ -7,3 +7,9 @@ import CrtViscosity.CRT.NonHomogeneousCRT
 import CrtViscosity.Curvature.InverseConcave
 import CrtViscosity.Geometry.ConcreteInstances
 import CrtViscosity.Applications.ConstantRankApps
+import CrtViscosity.Geometry.RiemannianBridge
+import CrtViscosity.Curvature.SmoothCurvature
+import CrtViscosity.Curvature.ElemSymmCurvature
+import CrtViscosity.CRT.IntrinsicCRT
+import CrtViscosity.Applications.SpaceformApps
+import CrtViscosity.Applications.HypersurfaceApps

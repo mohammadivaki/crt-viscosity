@@ -18,9 +18,10 @@ structure HomogeneousCurvatureFn (n : ℕ) (Γ : CurvatureCone n) where
   dA_diag_in_eigenframe : ∀ (A Q : Matrix (Fin n) (Fin n) ℝ) (lam : Fin n → ℝ),
     Qᵀ * Q = 1 → Q * Qᵀ = 1 → rotMat Q A = Matrix.diagonal lam →
     ∀ i j : Fin n, i ≠ j → rotMat Q (dA A) i j = 0
-  /-- Euler's identity for one-homogeneity: `∑_i Ψ^{ii} λ_i = Ψ(A)` in any eigenframe. -/
+  /-- Euler's identity for one-homogeneity: `∑_i Ψ^{ii} λ_i = Ψ(A)` in any eigenframe of a `Γ`-admissible `A`. -/
   euler_one_homog : ∀ (A Q : Matrix (Fin n) (Fin n) ℝ) (lam : Fin n → ℝ),
     Qᵀ * Q = 1 → Q * Qᵀ = 1 → rotMat Q A = Matrix.diagonal lam →
+    (hA : A.IsHermitian) → sortedEig hA ∈ Γ.carrier →
     ∑ i : Fin n, rotMat Q (dA A) i i * lam i = val A
   /-- Normalization `Ψ(I) = n`. -/
   normalized : val 1 = (n : ℝ)

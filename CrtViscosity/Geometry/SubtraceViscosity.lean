@@ -10,10 +10,14 @@ geodesic calculus. -/
 structure SmoothSymTensor {M : Type*} [TopologicalSpace M] {n : ℕ}
     (RM : RiemannianManifold M n) where
   val : M → Matrix (Fin n) (Fin n) ℝ
-  val_cont : Continuous val
   val_symm : ∀ x, (val x).IsHermitian
+  /-- Continuity of `α` in some local orthonormal gauge around every point `x₀`
+  (holds on every smooth Riemannian manifold, including non-parallelizable manifolds such as `𝕊²`). -/
+  local_frame_cont : ∀ x₀ : M, ∃ U : Set M, IsOpen U ∧ x₀ ∈ U ∧
+    ∃ Q : M → Matrix (Fin n) (Fin n) ℝ,
+      (∀ x ∈ U, (Q x)ᵀ * Q x = 1 ∧ Q x * (Q x)ᵀ = 1) ∧
+      ContinuousOn (fun x => rotMat (Q x) (val x)) U
   deriv1 : M → Fin n → Fin n → Fin n → ℝ
-  deriv1_cont : ∀ a b c, Continuous (fun x => deriv1 x a b c)
   deriv1_symm12 : ∀ x a b c, deriv1 x a b c = deriv1 x b a c
   deriv2 : M → Fin n → Fin n → Fin n → Fin n → ℝ
   deriv2_symm12 : ∀ x a b c d, deriv2 x a b c d = deriv2 x b a c d
@@ -39,6 +43,78 @@ structure SmoothSymTensor {M : Type*} [TopologicalSpace M] {n : ℕ}
         HasPeano2At (fun s => ξ (γ s)) (ξ x₀)
           (rotVec Q (RM.grad ξ x₀) i)
           (rotMat Q (RM.hess ξ x₀) i i))
+
+/-- Frobenius norm squared `∑ a b, (A a b)^2` is invariant under orthogonal conjugation `rotMat Q`. -/
+theorem frob_sq_rotMat {n : ℕ} {Q A : Matrix (Fin n) (Fin n) ℝ}
+    (hQ : Qᵀ * Q = 1) (hQ' : Q * Qᵀ = 1) (hA : A.IsHermitian) :
+    ∑ a : Fin n, ∑ b : Fin n, (rotMat Q A a b) ^ 2 = ∑ a : Fin n, ∑ b : Fin n, (A a b) ^ 2 := by
+  have htr : ∀ B : Matrix (Fin n) (Fin n) ℝ, B.IsHermitian →
+      ∑ a : Fin n, ∑ b : Fin n, (B a b) ^ 2 = (B * B).trace := fun B hB => by
+    rw [Matrix.IsHermitian, Matrix.conjTranspose_eq_transpose_of_trivial] at hB
+    simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply]
+    refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
+    have hsym : B b a = B a b := congrFun (congrFun hB a) b
+    rw [hsym, sq]
+  rw [htr (rotMat Q A) (rotMat_isHermitian Q hA), htr A hA]
+  calc
+    (rotMat Q A * rotMat Q A).trace
+        = (Qᵀ * A * (Q * Qᵀ) * A * Q).trace := by
+          simp only [rotMat, Matrix.mul_assoc]
+    _ = (Qᵀ * (A * A) * Q).trace := by
+          rw [hQ', Matrix.mul_one]; simp only [Matrix.mul_assoc]
+    _ = (Q * Qᵀ * (A * A)).trace := by
+          rw [Matrix.trace_mul_comm, Matrix.mul_assoc]
+    _ = (A * A).trace := by rw [hQ', Matrix.one_mul]
+
+/-- Continuity of `x ↦ subtrace m (α.val x)` on any smooth Riemannian manifold (without requiring
+a global continuous frame). -/
+theorem SmoothSymTensor.continuous_subtrace {M : Type*} [TopologicalSpace M] {n : ℕ}
+    {RM : RiemannianManifold M n} (α : SmoothSymTensor RM) {m : ℕ} (hm : m ≤ n) :
+    Continuous (fun x => subtrace m (α.val x)) := by
+  rw [continuous_iff_continuousAt]
+  intro x₀
+  obtain ⟨U, hU_open, hx₀U, Q, hQ_orth, hQ_cont⟩ := α.local_frame_cont x₀
+  have hcontAt : ContinuousAt (fun x => rotMat (Q x) (α.val x)) x₀ :=
+    hQ_cont.continuousAt (hU_open.mem_nhds hx₀U)
+  have hsub_contAt : ContinuousAt (fun x => subtrace m (rotMat (Q x) (α.val x))) x₀ := by
+    rw [ContinuousAt, Metric.tendsto_nhds]
+    intro ε hε
+    have hentry : ∀ i j : Fin n, ContinuousAt (fun x => rotMat (Q x) (α.val x) i j) x₀ :=
+      fun i j => ((continuous_apply j).comp (continuous_apply i : Continuous (fun A : Matrix (Fin n) (Fin n) ℝ => A i))).continuousAt.comp hcontAt
+    have hsum_cont : ContinuousAt
+        (fun x => (m : ℝ) * ∑ i : Fin n, ∑ j : Fin n,
+          |rotMat (Q x) (α.val x) i j - rotMat (Q x₀) (α.val x₀) i j|) x₀ := by
+      fun_prop
+    have hnhds := Metric.tendsto_nhds.mp hsum_cont.tendsto ε hε
+    filter_upwards [hnhds] with x hx
+    rw [Real.dist_eq] at hx ⊢
+    have h0 : (m : ℝ) * ∑ i : Fin n, ∑ j : Fin n,
+        |rotMat (Q x₀) (α.val x₀) i j - rotMat (Q x₀) (α.val x₀) i j| = 0 := by simp
+    rw [h0, sub_zero, abs_of_nonneg (by positivity)] at hx
+    exact lt_of_le_of_lt
+      (abs_subtrace_sub_le (rotMat_isHermitian (Q x) (α.val_symm x))
+        (rotMat_isHermitian (Q x₀) (α.val_symm x₀)) hm) hx
+  refine hsub_contAt.congr ?_
+  filter_upwards [hU_open.mem_nhds hx₀U] with x hx
+  exact subtrace_conj_orthogonal (α.val_symm x) (hQ_orth x hx).1 (hQ_orth x hx).2 hm
+
+/-- Continuity of the Frobenius norm squared `x ↦ ∑ a b, (α.val x a b)^2`. -/
+theorem SmoothSymTensor.continuous_frob_norm_sq {M : Type*} [TopologicalSpace M] {n : ℕ}
+    {RM : RiemannianManifold M n} (α : SmoothSymTensor RM) :
+    Continuous (fun x => ∑ a : Fin n, ∑ b : Fin n, (α.val x a b) ^ 2) := by
+  rw [continuous_iff_continuousAt]
+  intro x₀
+  obtain ⟨U, hU_open, hx₀U, Q, hQ_orth, hQ_cont⟩ := α.local_frame_cont x₀
+  have hcontAt : ContinuousAt (fun x => rotMat (Q x) (α.val x)) x₀ :=
+    hQ_cont.continuousAt (hU_open.mem_nhds hx₀U)
+  have hfrob_contAt : ContinuousAt
+      (fun x => ∑ a : Fin n, ∑ b : Fin n, (rotMat (Q x) (α.val x) a b) ^ 2) x₀ := by
+    have hentry : ∀ a b : Fin n, ContinuousAt (fun x => rotMat (Q x) (α.val x) a b) x₀ :=
+      fun a b => ((continuous_apply b).comp (continuous_apply a : Continuous (fun A : Matrix (Fin n) (Fin n) ℝ => A a))).continuousAt.comp hcontAt
+    fun_prop
+  refine hfrob_contAt.congr ?_
+  filter_upwards [hU_open.mem_nhds hx₀U] with x hx
+  exact frob_sq_rotMat (hQ_orth x hx).1 (hQ_orth x hx).2 (α.val_symm x)
 
 /-- A symmetric 2-tensor `α` is **Codazzi** if `∇α` is totally symmetric (and hence `∇²α`
 is symmetric in its first three indices). -/
