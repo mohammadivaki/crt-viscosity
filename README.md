@@ -1,14 +1,12 @@
 # Constant Rank Theorems for Curvature Problems via a Viscosity Approach (Lean 4)
 
-A **fully intrinsic Lean 4** formalization of:
+A Lean 4 formalization of:
 
 > **Paul Bryan, Mohammad N. Ivaki, Julian Scheuer**,
 > *Constant rank theorems for curvature problems via a viscosity approach*,
 > *Calculus of Variations and Partial Differential Equations* **62** (2023), Art. 98,
 > DOI [`10.1007/s00526-023-02442-5`](https://doi.org/10.1007/s00526-023-02442-5),
 > preprint [`arXiv:2012.03867v2`](https://arxiv.org/abs/2012.03867).
-
-Built directly on genuine **Mathlib + TauCeti** smooth Riemannian and pseudo-Riemannian manifolds, Levi-Civita connections, covariant derivatives of bilinear forms, Riemannian Hessians, Riemann curvature tensors, geodesic normal coordinates, elementary symmetric curvature functions $\sigma_k^{1/k}$ on Gårding cones $\Gamma_k$, concrete spaceforms ($\mathbb{S}^n$, $\mathbb{H}^n$), and codimension-1 hypersurfaces in Riemannian/Lorentzian spaceforms and $\mathbb{R}^{n+1}$ (with proved Gauss, Codazzi, and Weingarten equations).
 
 ---
 
@@ -63,8 +61,8 @@ Built directly on genuine **Mathlib + TauCeti** smooth Riemannian and pseudo-Rie
 
 ## Formalization & Translation Notes
 
-### 1. Fully Intrinsic Differential Geometry & Curvature Theory (Zero Postulated Bridges)
-Every previously abstract geometric or analytic interface is now instantiated and proved directly from Mathlib and TauCeti primitives with **0 `sorry`s** and **0 custom or `megatheorem` axioms**:
+### 1. Differential Geometry, Curvature Operators, and Hypersurfaces
+The Riemannian geometry, curvature operators, and hypersurface theory are built directly from Mathlib and TauCeti with **0 `sorry`s** and **0 custom or `megatheorem` axioms**:
 
 - **Riemannian Geometry & Levi-Civita Connection (`RiemannianBridge.lean`)**: Smooth Riemannian manifolds (`IsManifold I ∞ M`, `RiemannianBundle`, `IsContMDiffRiemannianBundle`), the genuine Levi-Civita connection (`leviCivitaConnection I M`), geodesic normal coordinates and radial parallel frames, covariant derivatives $\nabla \alpha$ and $\nabla^2 \alpha$, Ricci commutation, and the Codazzi identity for $\nabla^2 s + \tau s g$ on constant-curvature spaceforms ($\tau^2 = 1$).
 - **Smooth Curvature Functions & $\sigma_k^{1/k}$ on $\Gamma_k$ (`SmoothCurvature.lean`, `ElemSymmCurvature.lean`)**: Smoothness ($C^\infty$) of $\sigma_k$, genuine Fréchet derivatives matching the Newton transformation matrices $T_{k-1}$, positive definiteness of $T_{k-1}$ on the Gårding cone $\Gamma_k$, Marcus–Lopes superadditivity, convexity of $\sigma_k^{-1/k}$ on $\Gamma_k$, and full verification of Assumption 2.1 (Andrews' inverse-concavity inequality Eq. (2.1)).
