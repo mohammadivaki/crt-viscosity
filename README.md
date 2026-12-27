@@ -21,45 +21,57 @@ Lean 4 (`v4.37.0`) formalization of *Constant rank theorems for curvature proble
 
 [CrtViscosity.lean](CrtViscosity.lean) imports the project. The statements and proofs use smooth Riemannian manifolds, the Levi-Civita connection and the pullback connection in TauCeti. The [project metadata](formalization.yaml) identifies the source version and lists the Lean declarations.
 
-| Directory | Contents |
-| --- | --- |
-| [LinearAlgebra](CrtViscosity/LinearAlgebra) | The subtrace and differentiation of Gram matrices |
-| [PDE](CrtViscosity/PDE) | Strong maximum principle for viscosity supersolutions |
-| [Geometry](CrtViscosity/Geometry) | Normal coordinates, parallel frames, Ricci commutation and the Codazzi identity |
-| [Curvature](CrtViscosity/Curvature) | Fréchet derivatives of curvature functions, Newton transformations and inverse concavity |
-| [CRT](CrtViscosity/CRT) | The viscosity inequality and the induction on the dimension of the kernel |
-| [Applications](CrtViscosity/Applications) | The round sphere, hyperbolic space and hypersurfaces in spaces of constant curvature |
+- [LinearAlgebra](CrtViscosity/LinearAlgebra). The subtrace and differentiation of Gram matrices.
+- [PDE](CrtViscosity/PDE). Strong maximum principle for viscosity supersolutions.
+- [Geometry](CrtViscosity/Geometry). Normal coordinates, parallel frames, Ricci commutation and the Codazzi identity.
+- [Curvature](CrtViscosity/Curvature). Fréchet derivatives of curvature functions, Newton transformations and inverse concavity.
+- [CRT](CrtViscosity/CRT). The viscosity inequality and the induction on the dimension of the kernel.
+- [Applications](CrtViscosity/Applications). The round sphere, hyperbolic space and hypersurfaces in spaces of constant curvature.
 
 ## Source Correspondence
 
-### Intrinsic results and applications
+<details>
+<summary>Main declarations and hypotheses</summary>
 
-| Paper | Statement | Lean declarations | Module |
-| :--- | :--- | :--- | :--- |
-| Levi-Civita connection and normal coordinates | Geodesic normal charts, radial parallel transport, $\nabla\alpha$, $\nabla^2\alpha$, Ricci commutation, and Codazzi property of $\nabla^2 s + \tau s g$ ($\tau^2 = 1$) | `tauCetiRiemannianManifold`, `SmoothBilinSection.toSmoothSymTensor`, `IsLeviCivitaCodazzi.toIsCodazzi`, `isLeviCivitaCodazzi_hessianAddMetric` | [RiemannianBridge](CrtViscosity/Geometry/RiemannianBridge.lean) |
-| Smooth Curvature Operators & $\sigma_k^{1/k}$ on $\Gamma_k$ | Fréchet derivatives of $O(n)$-invariant curvature functions, Gårding cones $\Gamma_k$, positive definiteness of Newton matrices, Marcus–Lopes superadditivity, and inverse-concavity ($B \mapsto \sigma_k(B^{-1})^{1/k}$ convex on $\lbrace B > 0\rbrace$) | `SmoothHomogeneousCurvatureFn.toHomogeneousCurvatureFn`, `gardingCone`, `newtonMatrix_posDef_of_strictKAdm`, `marcus_lopes_superadd`, `convexOn_elemSymmMatrix_inv_rpow`, `elemSymmRootCurvatureFn`, `elemSymmHomogeneousCurvatureFn` | [SmoothCurvature](CrtViscosity/Curvature/SmoothCurvature.lean), [ElemSymmCurvature](CrtViscosity/Curvature/ElemSymmCurvature.lean) |
-| **Lemma 3.2** & **Corollary 3.3** (Intrinsic) | Viscosity derivatives of $G_m$ and vanishing of Levi-Civita $\nabla \alpha$ on $\ker \alpha$ on smooth Riemannian manifolds | `lemma_3_2_subtrace_viscosity_riemannian`, `corollary_3_3_nabla_alpha_riemannian` | [IntrinsicCRT](CrtViscosity/CRT/IntrinsicCRT.lean) |
-| **Theorem 3.4** (Intrinsic) | Viscosity differential inequality for $G_m(\alpha)$ of a Levi-Civita Codazzi tensor $\alpha$ | `theorem_3_4_viscosity_inequality_riemannian` | [IntrinsicCRT](CrtViscosity/CRT/IntrinsicCRT.lean) |
-| **Theorem 1.6** (Intrinsic) | **Main Non-Homogeneous Constant Rank Theorem** on smooth Riemannian manifolds | `theorem_1_5_nonhomogeneous_crt_riemannian` | [IntrinsicCRT](CrtViscosity/CRT/IntrinsicCRT.lean) |
-| **Theorem 1.2** (Intrinsic, `[CGM07, Thm. 1.4]`) | **Homogeneous Constant Rank & Full Rank Theorems** for smooth inverse-concave $\Psi$ and Levi-Civita Codazzi $\alpha$ | `theorem_1_2_homogeneous_crt_riemannian`, `theorem_1_2_full_rank_riemannian` | [IntrinsicCRT](CrtViscosity/CRT/IntrinsicCRT.lean) |
-| **Theorem 1.1** (Concrete $\mathbb{S}^n$, `[Guan2003a, Thm. 1.2]`) | **Guan–Ma Full Rank Theorem** for $\sigma_k(\nabla^2 s + s g) = \phi$ on `RoundSphere n` | `theorem_1_1_guan_ma_sphere` | [SpaceformApps](CrtViscosity/Applications/SpaceformApps.lean) |
-| **Theorem 2.2** (Concrete $\mathbb{H}^n, \mathbb{S}^n$) | **$L_p$-Christoffel–Minkowski** constant-rank & full-rank theorems on constant-curvature spaceforms, `HyperbolicSpace n`, and `RoundSphere n` | `theorem_2_2_lp_cm_constant_curvature`, `theorem_2_2_lp_cm_hyperbolic`, `theorem_2_2_lp_cm_sphere`, `theorem_2_2_lp_cm_sphere_full_rank` | [SpaceformApps](CrtViscosity/Applications/SpaceformApps.lean) |
-| **Theorem 2.4** (Concrete $\mathbb{S}^n$) | **Non-Homogeneous Curvature Problem** $\sum_{k=1}^\ell \psi_k \sigma_k(\nabla^2 s + s g) = \phi$ on `RoundSphere n` (constant rank & full rank) | `theorem_2_4_nonhomogeneous_sphere`, `theorem_2_4_nonhomogeneous_sphere_full_rank` | [SpaceformApps](CrtViscosity/Applications/SpaceformApps.lean) |
-| Hypersurface Gauss, Codazzi & Weingarten | Proved Codazzi equation, Gauss equation, Euclidean Weingarten formula, coordinate/radius Hessians, and compact elliptic-point existence (`h > 0` at max-radius point) | `isLeviCivitaCodazzi_scalarSFF`, `riemannCurvatureTensor_eq_gauss`, `euclidean_coord_hessian`, `euclidean_weingarten`, `euclidean_exists_posDef_of_compact` | [HypersurfaceApps](CrtViscosity/Applications/HypersurfaceApps.lean) |
-| **Theorem 2.5** (Concrete Spaceform & $\mathbb{R}^{n+1}$ Hypersurfaces) | Constant rank of the second fundamental form $h$ for $\Psi(h) = f$ in constant-curvature Riemannian/Lorentzian spaceforms and in $\mathbb{R}^{n+1}$ (with the principal-direction inequality proved in the Euclidean case) | `theorem_2_5_spaceform_hypersurface_riemannian`, `theorem_2_5_euclidean_hypersurface` | [HypersurfaceApps](CrtViscosity/Applications/HypersurfaceApps.lean) |
-| **Corollary 2.6** (Concrete $\mathbb{R}^{n+1}$ Hypersurfaces) | **Curvature Measures Type Equations** in $\mathbb{R}^{n+1}$: strict convexity ($h > 0$ everywhere) on compact hypersurfaces enclosing the origin | `corollary_2_6_curvature_measures_euclidean` | [HypersurfaceApps](CrtViscosity/Applications/HypersurfaceApps.lean) |
+- [Theorem 1.1](CrtViscosity/Applications/SpaceformApps.lean). Guan–Ma’s full rank theorem (`[Guan2003a, Thm. 1.2]`) for $\sigma_k(\nabla^2 s+s g)=\phi$ on `RoundSphere n`. `theorem_1_1_guan_ma_sphere`.
+- [Theorem 1.2](CrtViscosity/CRT/IntrinsicCRT.lean). The homogeneous constant rank and full rank theorems (`[CGM07, Thm. 1.4]`) for smooth inverse-concave $\Psi$ and Codazzi tensors $\alpha$. `theorem_1_2_homogeneous_crt_riemannian`, `theorem_1_2_full_rank_riemannian`.
+- [Theorem 1.6](CrtViscosity/CRT/IntrinsicCRT.lean). The nonhomogeneous constant rank theorem on smooth Riemannian manifolds. `theorem_1_5_nonhomogeneous_crt_riemannian`.
 
-### Linear algebra and the viscosity argument
+</details>
 
-| Paper | Statement | Lean declarations | Module |
-| :--- | :--- | :--- | :--- |
-| Ky Fan’s principle, [p. 13](https://arxiv.org/pdf/2012.03867v2#page=13) | $G_m(\alpha) = \inf_{w_1,\dots,w_m} \sum_{k,l} g^{kl} \alpha(w_k, w_l)$ | `subtrace_le_gram_inv_trace`, `subtrace_eq_sum_sortedBasis` | [Subtrace](CrtViscosity/LinearAlgebra/Subtrace.lean) |
-| 1D Gram-matrix viscosity calculus | Second-order Peano Taylor expansion of $G_m(A(s))$ along a curve | `subtrace_viscosity_1d` | [GramCalculus](CrtViscosity/LinearAlgebra/GramCalculus.lean) |
-| Hopf Viscosity SMP (`[Bardi1999]`) | Strong maximum principle for continuous viscosity supersolutions (Euclidean & manifold) | `viscosity_smp_euclidean`, `viscosity_smp_manifold` | [ViscositySMP](CrtViscosity/PDE/ViscositySMP.lean), [RiemannianFramework](CrtViscosity/Geometry/RiemannianFramework.lean) |
-| **Lemma 3.1** (`[BCD17, Lem. 5]`), **Lemma 3.2**, **Corollary 3.3** | Coordinate-level viscosity derivatives of $\lambda_1$ and $G_m$ via swap/45° Givens polarization | `lemma_3_1_bcd`, `lemma_3_2_subtrace_viscosity`, `corollary_3_3_nabla_alpha` | [SubtraceViscosity](CrtViscosity/Geometry/SubtraceViscosity.lean) |
-| **Theorem 3.4** & **Theorem 1.6** (coordinate proof) | Pointwise curvature core (`PointwiseCurvatureCore`), viscosity differential inequality, and induction on $m$ | `theorem_3_4_viscosity_inequality`, `theorem_1_5_nonhomogeneous_crt` | [NonHomogeneousCRT](CrtViscosity/CRT/NonHomogeneousCRT.lean) |
-| **Assumption 2.1 & Eq. (2.1)** | Andrews' inverse-concavity inequality $\Psi^{ij,kl}\eta_{ij}\eta_{kl} + 2\Psi^{ik}\beta^{jl}\eta_{ij}\eta_{kl} \ge \frac{2}{\Psi}(\Psi^{ij}\eta_{ij})^2$ and its extension to powers of degree $k$ | `HomogeneousCurvatureFn`, `andrews_inverse_concavity`, `power_inverse_concavity` | [InverseConcave](CrtViscosity/Curvature/InverseConcave.lean) |
-| Applications in coordinates and examples | Abstract coordinate versions of Theorems 1.1, 1.2, 2.2, 2.4, 2.5, Corollary 2.6, plus concrete $\mathbb{R}^n, \Gamma_1, \mathrm{tr}$ instances | `theorem_1_2_homogeneous_crt`, `theorem_2_2_lp_christoffel_minkowski`, `theorem_1_1_guan_ma_christoffel_minkowski`, `theorem_2_4_nonhomogeneous_curvature`, `theorem_2_5_spaceform_hypersurface`, `corollary_2_6_curvature_measures`, `euclideanRiemannianManifold`, `traceCone`, `traceCurvatureFn` | [ConstantRankApps](CrtViscosity/Applications/ConstantRankApps.lean), [ConcreteInstances](CrtViscosity/Geometry/ConcreteInstances.lean) |
+<details>
+<summary>§2 · Curvature problems and hypersurfaces</summary>
+
+- [Assumption 2.1 and (2.1)](CrtViscosity/Curvature/InverseConcave.lean). Andrews’ inverse-concavity inequality and its extension to powers of degree $k$. With $a=\Psi^{ij}\eta_{ij}$ and $b=\Psi^{ik}\beta^{jl}\eta_{ij}\eta_{kl}$, (2.1) reads $\Psi^{ij,kl}\eta_{ij}\eta_{kl}+2b\ge 2a^2/\Psi$. `HomogeneousCurvatureFn`, `andrews_inverse_concavity`, `power_inverse_concavity`.
+- [Theorem 2.2](CrtViscosity/Applications/SpaceformApps.lean). Constant rank and full rank for the $L_p$-Christoffel–Minkowski problem in space forms, including `HyperbolicSpace n` and `RoundSphere n`. `theorem_2_2_lp_cm_constant_curvature`, `theorem_2_2_lp_cm_hyperbolic`, `theorem_2_2_lp_cm_sphere`, `theorem_2_2_lp_cm_sphere_full_rank`.
+- [Theorem 2.4](CrtViscosity/Applications/SpaceformApps.lean). Constant rank and full rank for $\sum_{k=1}^\ell \psi_k\sigma_k(\nabla^2 s+s g)=\phi$ on `RoundSphere n`. `theorem_2_4_nonhomogeneous_sphere`, `theorem_2_4_nonhomogeneous_sphere_full_rank`.
+- [Hypersurface identities](CrtViscosity/Applications/HypersurfaceApps.lean). Gauss and Codazzi equations, the Euclidean Weingarten formula, the Hessians of the coordinate functions and half the squared distance, and an elliptic point at a maximum of the radius on a compact hypersurface. `isLeviCivitaCodazzi_scalarSFF`, `riemannCurvatureTensor_eq_gauss`, `euclidean_coord_hessian`, `euclidean_weingarten`, `euclidean_exists_posDef_of_compact`.
+- [Theorem 2.5](CrtViscosity/Applications/HypersurfaceApps.lean). Constant rank of the second fundamental form $h$ for $\Psi(h) = f$ in constant-curvature Riemannian/Lorentzian spaceforms and in $\mathbb{R}^{n+1}$ (with the principal-direction inequality proved in the Euclidean case). `theorem_2_5_spaceform_hypersurface_riemannian`, `theorem_2_5_euclidean_hypersurface`.
+- [Corollary 2.6](CrtViscosity/Applications/HypersurfaceApps.lean). Strict convexity of compact hypersurfaces enclosing the origin in $\mathbb{R}^{n+1}$ for equations of curvature measure type. `corollary_2_6_curvature_measures_euclidean`.
+
+</details>
+
+<details>
+<summary>§3 · The viscosity argument</summary>
+
+- [Ky Fan’s principle](CrtViscosity/LinearAlgebra/Subtrace.lean). For each independent family $w_1,\ldots,w_m$, let $(g^{kl})$ be the inverse Gram matrix. On [p. 13](https://arxiv.org/pdf/2012.03867v2#page=13), $G_m(\alpha)$ is the infimum of $\sum_{k,l}g^{kl}\alpha(w_k,w_l)$ over these families. `subtrace_le_gram_inv_trace`, `subtrace_eq_sum_sortedBasis`.
+- [Gram matrices along a curve](CrtViscosity/LinearAlgebra/GramCalculus.lean). Second-order Peano Taylor expansion of $G_m(A(s))$ along a curve. `subtrace_viscosity_1d`.
+- [Strong maximum principle](CrtViscosity/PDE/ViscositySMP.lean). The Euclidean and manifold versions for continuous viscosity supersolutions (`[Bardi1999]`). `viscosity_smp_euclidean`, `viscosity_smp_manifold`. See also [RiemannianFramework](CrtViscosity/Geometry/RiemannianFramework.lean).
+- [Lemma 3.1, Lemma 3.2 and Corollary 3.3](CrtViscosity/Geometry/SubtraceViscosity.lean). The coordinate proofs for $\lambda_1$ and $G_m$ use interchanges and rotations through $45^\circ$ (`[BCD17, Lem. 5]`). `lemma_3_1_bcd`, `lemma_3_2_subtrace_viscosity`, `corollary_3_3_nabla_alpha`.
+- [Lemma 3.2 and Corollary 3.3](CrtViscosity/CRT/IntrinsicCRT.lean). Intrinsic viscosity derivatives of $G_m$ and the vanishing of $\nabla\alpha$ on $\ker\alpha$. `lemma_3_2_subtrace_viscosity_riemannian`, `corollary_3_3_nabla_alpha_riemannian`.
+- [Theorem 3.4](CrtViscosity/CRT/IntrinsicCRT.lean). Viscosity differential inequality for $G_m(\alpha)$ of a Levi-Civita Codazzi tensor $\alpha$. `theorem_3_4_viscosity_inequality_riemannian`.
+- [Theorems 3.4 and 1.6 in coordinates](CrtViscosity/CRT/NonHomogeneousCRT.lean). Pointwise curvature core (`PointwiseCurvatureCore`), viscosity differential inequality, and induction on $m$. `theorem_3_4_viscosity_inequality`, `theorem_1_5_nonhomogeneous_crt`.
+
+</details>
+
+<details>
+<summary>Geometry, curvature functions and examples</summary>
+
+- [Levi-Civita connection and normal coordinates](CrtViscosity/Geometry/RiemannianBridge.lean). Geodesic normal charts, radial parallel transport, $\nabla\alpha$, $\nabla^2\alpha$, Ricci commutation, and Codazzi property of $\nabla^2 s + \tau s g$ ($\tau^2 = 1$). `tauCetiRiemannianManifold`, `SmoothBilinSection.toSmoothSymTensor`, `IsLeviCivitaCodazzi.toIsCodazzi`, `isLeviCivitaCodazzi_hessianAddMetric`.
+- [Curvature functions](CrtViscosity/Curvature/SmoothCurvature.lean). Fréchet derivatives of $O(n)$-invariant curvature functions, Gårding cones $\Gamma_k$, positive definiteness of Newton matrices, Marcus–Lopes superadditivity, and inverse-concavity ($B \mapsto \sigma_k(B^{-1})^{1/k}$ convex on $\lbrace B > 0\rbrace$). `SmoothHomogeneousCurvatureFn.toHomogeneousCurvatureFn`, `gardingCone`, `newtonMatrix_posDef_of_strictKAdm`, `marcus_lopes_superadd`, `convexOn_elemSymmMatrix_inv_rpow`, `elemSymmRootCurvatureFn`, `elemSymmHomogeneousCurvatureFn`. See also [ElemSymmCurvature](CrtViscosity/Curvature/ElemSymmCurvature.lean).
+- [Applications in coordinates and examples](CrtViscosity/Applications/ConstantRankApps.lean). Abstract coordinate versions of Theorems 1.1, 1.2, 2.2, 2.4, 2.5, Corollary 2.6, plus concrete $\mathbb{R}^n, \Gamma_1, \mathrm{tr}$ instances. `theorem_1_2_homogeneous_crt`, `theorem_2_2_lp_christoffel_minkowski`, `theorem_1_1_guan_ma_christoffel_minkowski`, `theorem_2_4_nonhomogeneous_curvature`, `theorem_2_5_spaceform_hypersurface`, `corollary_2_6_curvature_measures`, `euclideanRiemannianManifold`, `traceCone`, `traceCurvatureFn`. See also [ConcreteInstances](CrtViscosity/Geometry/ConcreteInstances.lean).
+
+</details>
 
 ## Formalization Notes
 
@@ -74,7 +86,10 @@ The manifold statements use smooth metrics, tensors and functions. The spherical
 The proof on [p. 17 of arXiv v2](https://arxiv.org/pdf/2012.03867v2#page=17) states $\lambda_j-\lambda_k\geq\lambda_j$ in the sentence following the long estimate. In this sum $\lambda_j>\lambda_k\geq 0$, so the correct comparison is
 
 $$
-0<\lambda_j-\lambda_k\leq\lambda_j,\qquad
+0<\lambda_j-\lambda_k\leq\lambda_j,
+$$
+
+$$
 -\frac{1}{\lambda_j-\lambda_k}\leq-\frac{1}{\lambda_j}.
 $$
 
@@ -94,10 +109,8 @@ For Theorem 2.5, `theorem_2_5_euclidean_hypersurface` derives the principal-dire
 
 With [elan](https://github.com/leanprover/elan) installed, run the following commands at the repository root.
 
-```bash
-lake exe cache get
-lake build CrtViscosity
-lake env lean Verify.lean
-```
+1. `lake exe cache get`
+2. `lake build CrtViscosity`
+3. `lake env lean Verify.lean`
 
 The [toolchain](lean-toolchain) and [manifest](lake-manifest.json) pin Lean, mathlib, PaperLib and TauCeti. The 16 library modules and [Verify.lean](Verify.lean) contain 19,003 lines of Lean. The audit lists 57 declarations. The only reported axioms are `propext`, `Classical.choice` and `Quot.sound`. The library contains no `sorry`, `admit` or custom axioms.
