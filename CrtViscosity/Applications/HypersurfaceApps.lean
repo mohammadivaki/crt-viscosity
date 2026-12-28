@@ -11,12 +11,11 @@ import Mathlib.Analysis.Convex.Deriv
 /-!
 # Spaceform Hypersurface Constant Rank Theorems (Bryan–Ivaki–Scheuer Theorem 2.5 & Corollary 2.6)
 
-This module formalizes genuine extrinsic hypersurface geometry in constant-curvature Riemannian
-and Lorentzian spaceforms `(N^{n+1}, g_N, ∇_N)` via Mathlib, `TauCeti`, and `PaperLib`
-(`IsPseudoIsometricImmersion`, `secondFundForm`, `submanifoldShapeOp`, `normalConn`,
-`covDerivSFF`, `tanPull_curvatureTensor_eq`, `norProj_curvatureTensor_eq_covDerivSFF_sub`),
-and proves **Bryan–Ivaki–Scheuer Theorem 2.5** and **Corollary 2.6** with zero postulated
-bridges, zero `sorry`s, and zero custom axioms:
+The Gauss and Codazzi equations reduce Theorem 2.5 to a principal-direction
+estimate. See `SpaceformEstimate` for the proof of that estimate and
+`SpaceformCRT` and `EuclideanAmbient` for the applications to the four models.
+This module also contains the Euclidean proof under local convexity and
+the elliptic-point argument in Corollary 2.6.
 
 1. **Section 1 — Genuine Codimension-1 Spacelike Hypersurface Geometry**:
    - `inducedConn_eq_leviCivitaConnection`, `inducedConn_curvatureTensor_eq`:
@@ -36,7 +35,7 @@ bridges, zero `sorry`s, and zero custom axioms:
      proved directly from `tanPull_curvatureTensor_eq`.
 
 2. **Section 2 — Bryan–Ivaki–Scheuer Theorem 2.5 (General Riemannian/Lorentzian Spaceforms)**:
-   - `theorem_2_5_spaceform_hypersurface`: for any connected smooth spacelike codimension-1
+   - `theorem_2_5_spaceform_hypersurface_riemannian`: for any connected smooth spacelike codimension-1
      hypersurface `f : M^n ↪ (N^{n+1}, g_N)` in a constant-curvature Riemannian/Lorentzian
      spaceform (`τ_N ∈ ℝ`, `σ^2 = 1`), solving `Ψ(h) = f_M` with the ambient principal-direction
      differential inequality, proves `h` has **constant rank** on `M`.
@@ -85,11 +84,11 @@ private lemma hs_clm_zero_apply {V W : Type*} [AddCommGroup V] [Module ℝ V] [T
     [AddCommGroup W] [Module ℝ W] [TopologicalSpace W]
     (x : V) : (0 : V →L[ℝ] W) x = 0 := rfl
 
-private lemma hs_clm_smul_apply {V W : Type*} [AddCommGroup V] [Module ℝ V] [TopologicalSpace V]
+lemma hs_clm_smul_apply {V W : Type*} [AddCommGroup V] [Module ℝ V] [TopologicalSpace V]
     [AddCommGroup W] [Module ℝ W] [TopologicalSpace W] [ContinuousConstSMul ℝ W]
     (c : ℝ) (f : V →L[ℝ] W) (x : V) : (c • f) x = c • f x := rfl
 
-private lemma hs_deriv_diff_of_contDiffAt2 {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+lemma hs_deriv_diff_of_contDiffAt2 {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     {c : ℝ → F} {t₀ : ℝ} (hc : ContDiffAt ℝ 2 c t₀) : DifferentiableAt ℝ (deriv c) t₀ := by
   have h1 : ContDiffAt ℝ 1 (fun t => fderiv ℝ c t (1 : ℝ)) t₀ :=
     (hc.fderiv_right (m := 1) (by norm_num)).clm_apply contDiffAt_const
@@ -118,7 +117,7 @@ local instance instContMDiffLeviCivitaNondegenerate {EN HN N : Type*}
     ContMDiffCovariantDerivative gN.leviCivitaConnection ∞ :=
   gN.isLeviCivitaConnection_leviCivitaConnection.contMDiffCovariantDerivative le_rfl
 
-private lemma hs_clm_sum_apply {ι V W : Type*} [AddCommGroup V] [Module ℝ V] [TopologicalSpace V]
+lemma hs_clm_sum_apply {ι V W : Type*} [AddCommGroup V] [Module ℝ V] [TopologicalSpace V]
     [AddCommGroup W] [Module ℝ W] [TopologicalSpace W] [ContinuousAdd W]
     (s : Finset ι) (f : ι → V →L[ℝ] W) (x : V) :
     (∑ i ∈ s, f i) x = ∑ i ∈ s, f i x := by
@@ -127,7 +126,7 @@ private lemma hs_clm_sum_apply {ι V W : Type*} [AddCommGroup V] [Module ℝ V] 
   | empty => simp
   | @insert a s ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, hs_clm_add_apply, ih]
 
-private lemma hs_bilin_sum_sum {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {n : ℕ}
+lemma hs_bilin_sum_sum {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {n : ℕ}
     (B : V →L[ℝ] V →L[ℝ] ℝ) (c d : Fin n → ℝ) (u v : Fin n → V) :
     B (∑ i, c i • u i) (∑ j, d j • v j) = ∑ i, ∑ j, c i * d j * B (u i) (v j) := by
   have hL : B (∑ i, c i • u i) = ∑ i, c i • B (u i) := by
@@ -705,7 +704,7 @@ variable {EM HM M EN HN N : Type*}
   [TopologicalSpace HN] (J : ModelWithCorners ℝ EN HN)
   [TopologicalSpace N] [T2Space N] [ChartedSpace HN N] [IsManifold J ∞ N]
 
-/-- **Bryan–Ivaki–Scheuer Theorem 2.5 (General Spaceform Hypersurface Constant Rank Theorem)**:
+/-- **Reduction of Theorem 2.5 to the principal-direction estimate.**
 Let `(N^{n+1}, g_N)` be a constant-curvature Riemannian or Lorentzian spaceform of sectional
 curvature `τ_N ∈ ℝ`, and let `f : M^n ↪ N^{n+1}` be a connected smooth spacelike locally convex
 `Γ`-admissible codimension-1 hypersurface with smooth unit normal `ν` (`g_N(ν, ν) = σ`, `σ^2 = 1`)
@@ -1973,7 +1972,7 @@ theorem second_dir_deriv_nonneg_of_convexOn {E : Type*} [NormedAddCommGroup E] [
 
 /-- 1D second-derivative chain rule for `G ∘ c` at `t = 0`:
 `(G ∘ c)''(0) = fderiv ℝ (fderiv ℝ G) (c 0) (c'(0)) (c'(0)) + fderiv ℝ G (c 0) (c''(0))`. -/
-private lemma deriv2_comp_curve {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+lemma deriv2_comp_curve {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     {G : F → ℝ} {c : ℝ → F} (hG : ContDiffAt ℝ 2 G (c 0)) (hc : ContDiffAt ℝ 2 c 0) :
     deriv (deriv (G ∘ c)) 0 =
       fderiv ℝ (fderiv ℝ G) (c 0) (deriv c 0) (deriv c 0) +

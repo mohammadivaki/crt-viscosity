@@ -35,7 +35,7 @@ Lean 4 (`v4.37.0`) formalization of *Constant rank theorems for curvature proble
 
 - [Theorem 1.1](CrtViscosity/Applications/SpaceformApps.lean). Guan–Ma’s full rank theorem (`[Guan2003a, Thm. 1.2]`) for $\sigma_k(\nabla^2 s+s g)=\phi$ on `RoundSphere n`. `theorem_1_1_guan_ma_sphere`.
 - [Theorem 1.2](CrtViscosity/CRT/IntrinsicCRT.lean). The homogeneous constant rank and full rank theorems (`[CGM07, Thm. 1.4]`) for smooth inverse-concave $\Psi$ and Codazzi tensors $\alpha$. `theorem_1_2_homogeneous_crt_riemannian`, `theorem_1_2_full_rank_riemannian`.
-- [Theorem 1.6](CrtViscosity/CRT/IntrinsicCRT.lean). The nonhomogeneous constant rank theorem on smooth Riemannian manifolds. `theorem_1_5_nonhomogeneous_crt_riemannian`.
+- [Theorem 1.6](CrtViscosity/CRT/SmoothCRT.lean). The nonhomogeneous constant rank theorem for a smooth pointwise curvature function. `theorem_1_6_nonhomogeneous_crt_riemannian`.
 
 </details>
 
@@ -46,7 +46,7 @@ Lean 4 (`v4.37.0`) formalization of *Constant rank theorems for curvature proble
 - [Theorem 2.2](CrtViscosity/Applications/SpaceformApps.lean). Constant rank and full rank for the $L_p$-Christoffel–Minkowski problem in space forms, including `HyperbolicSpace n` and `RoundSphere n`. `theorem_2_2_lp_cm_constant_curvature`, `theorem_2_2_lp_cm_hyperbolic`, `theorem_2_2_lp_cm_sphere`, `theorem_2_2_lp_cm_sphere_full_rank`.
 - [Theorem 2.4](CrtViscosity/Applications/SpaceformApps.lean). Constant rank and full rank for $\sum_{k=1}^\ell \psi_k\sigma_k(\nabla^2 s+s g)=\phi$ on `RoundSphere n`. `theorem_2_4_nonhomogeneous_sphere`, `theorem_2_4_nonhomogeneous_sphere_full_rank`.
 - [Hypersurface identities](CrtViscosity/Applications/HypersurfaceApps.lean). Gauss and Codazzi equations, the Euclidean Weingarten formula, the Hessians of the coordinate functions and half the squared distance, and an elliptic point at a maximum of the radius on a compact hypersurface. `isLeviCivitaCodazzi_scalarSFF`, `riemannCurvatureTensor_eq_gauss`, `euclidean_coord_hessian`, `euclidean_weingarten`, `euclidean_exists_posDef_of_compact`.
-- [Theorem 2.5](CrtViscosity/Applications/HypersurfaceApps.lean). Constant rank of the second fundamental form $h$ for $\Psi(h) = f$ in constant-curvature Riemannian/Lorentzian spaceforms and in $\mathbb{R}^{n+1}$ (with the principal-direction inequality proved in the Euclidean case). `theorem_2_5_spaceform_hypersurface_riemannian`, `theorem_2_5_euclidean_hypersurface`.
+- Theorem 2.5. Constant rank of the second fundamental form for $\Psi(h)=f(x,s,\nu)$ in [Euclidean space](CrtViscosity/Applications/EuclideanAmbient.lean) and in [the spherical, hyperbolic and de Sitter models](CrtViscosity/Applications/SpaceformCRT.lean). `theorem_2_5_euclidean_ambient`, `theorem_2_5_quadric_hypersurface`.
 - [Corollary 2.6](CrtViscosity/Applications/HypersurfaceApps.lean). Strict convexity of compact hypersurfaces enclosing the origin in $\mathbb{R}^{n+1}$ for equations of curvature measure type. `corollary_2_6_curvature_measures_euclidean`.
 
 </details>
@@ -59,8 +59,8 @@ Lean 4 (`v4.37.0`) formalization of *Constant rank theorems for curvature proble
 - [Strong maximum principle](CrtViscosity/PDE/ViscositySMP.lean). The Euclidean and manifold versions for continuous viscosity supersolutions (`[Bardi1999]`). `viscosity_smp_euclidean`, `viscosity_smp_manifold`. See also [RiemannianFramework](CrtViscosity/Geometry/RiemannianFramework.lean).
 - [Lemma 3.1, Lemma 3.2 and Corollary 3.3](CrtViscosity/Geometry/SubtraceViscosity.lean). The coordinate proofs for $\lambda_1$ and $G_m$ use interchanges and rotations through $45^\circ$ (`[BCD17, Lem. 5]`). `lemma_3_1_bcd`, `lemma_3_2_subtrace_viscosity`, `corollary_3_3_nabla_alpha`.
 - [Lemma 3.2 and Corollary 3.3](CrtViscosity/CRT/IntrinsicCRT.lean). Intrinsic viscosity derivatives of $G_m$ and the vanishing of $\nabla\alpha$ on $\ker\alpha$. `lemma_3_2_subtrace_viscosity_riemannian`, `corollary_3_3_nabla_alpha_riemannian`.
-- [Theorem 3.4](CrtViscosity/CRT/IntrinsicCRT.lean). Viscosity differential inequality for $G_m(\alpha)$ of a Levi-Civita Codazzi tensor $\alpha$. `theorem_3_4_viscosity_inequality_riemannian`.
-- [Theorems 3.4 and 1.6 in coordinates](CrtViscosity/CRT/NonHomogeneousCRT.lean). Pointwise curvature core (`PointwiseCurvatureCore`), viscosity differential inequality, and induction on $m$. `theorem_3_4_viscosity_inequality`, `theorem_1_5_nonhomogeneous_crt`.
+- [Theorem 3.4](CrtViscosity/CRT/SmoothCRT.lean). The viscosity inequality for $G_m(\alpha)$ on relatively compact subsets. `theorem_3_4_viscosity_inequality_smooth`.
+- [Theorems 3.4 and 1.6 in coordinates](CrtViscosity/CRT/NonHomogeneousCRT.lean). The subtrace inequalities, Young’s inequality and induction on the dimension of the kernel. `theorem_3_4_viscosity_inequality_core`, `theorem_1_5_nonhomogeneous_crt_core`.
 
 </details>
 
@@ -75,15 +75,21 @@ Lean 4 (`v4.37.0`) formalization of *Constant rank theorems for curvature proble
 
 ## Formalization Notes
 
-### 1. Numbering and hypotheses
+### 1. Theorem 1.6
 
-The nonhomogeneous constant rank theorem is [Theorem 1.6 on p. 5 of arXiv v2](https://arxiv.org/pdf/2012.03867v2#page=5). It is also Theorem 1.6 in the journal article. Remark 1.5 precedes it. The Lean names `theorem_1_5_nonhomogeneous_crt` and `theorem_1_5_nonhomogeneous_crt_riemannian` retain the earlier numbering used in this repository.
+We use the [matrix formulation](CrtViscosity/CRT/SmoothOperator.lean) of Definition 1.3. For $\Phi$ we use continuity of its squared norm and continuity of its components in the matrix variable at each fixed point. We prove [local uniform ellipticity and the coefficient bounds](CrtViscosity/CRT/SmoothLocal.lean) in an orthonormal frame. Differentiating $F(\alpha^\sharp,x)=0$ twice along a geodesic in a parallel frame yields the [identity on p. 17](CrtViscosity/CRT/SmoothPDE.lean). The lower bound on $\omega_F$ is an assumption of [Theorem 1.6](https://arxiv.org/pdf/2012.03867v2#page=5).
 
-The manifold statements use smooth metrics, tensors and functions. The spherical results `theorem_1_1_guan_ma_sphere` and `theorem_2_2_lp_cm_sphere_full_rank` assume $s>0$ explicitly. On the compact round sphere the minimum of $s$ gives a point of full rank.
+The manifold statements use smooth metrics, tensors and functions. The spherical results `theorem_1_1_guan_ma_sphere` and `theorem_2_2_lp_cm_sphere_full_rank` assume $s>0$ explicitly. On the compact round sphere the minimum of $s$ is a point of full rank.
 
-### 2. The eigenvalue difference in Theorem 3.4
+### 2. Theorem 2.5 and Corollary 2.6
 
-The proof on [p. 17 of arXiv v2](https://arxiv.org/pdf/2012.03867v2#page=17) states $\lambda_j-\lambda_k\geq\lambda_j$ in the sentence following the long estimate. In this sum $\lambda_j>\lambda_k\geq 0$, so the correct comparison is
+In $\bar D^2_{xx} f^{-1}$ we hold $s$ and $\nu$ fixed. We prove the [estimate used on p. 11](CrtViscosity/Applications/SpaceformEstimate.lean) by differentiating $f(x,s(x),\nu(x))^{-1}$ along a geodesic. By the Weingarten and Codazzi equations, the additional terms are bounded in absolute value by $C(\kappa_m+|\nabla h_{mm}|)$. We then use the [Gauss equation](CrtViscosity/Applications/HypersurfaceApps.lean).
+
+We use a smooth ambient representative of $f$ near each $(x,s,\nu)$. In Euclidean space $s=\langle x,\nu\rangle$. On the [unit quadrics](CrtViscosity/Applications/QuadricHeight.lean), $s$ is a fixed linear functional of the dual point. For Corollary 2.6, maximizing $|x|^2/2$ yields an elliptic point.
+
+### 3. The eigenvalue difference in Theorem 3.4
+
+The proof on [p. 17 of arXiv v2](https://arxiv.org/pdf/2012.03867v2#page=17) states $\lambda_j-\lambda_k\geq\lambda_j$ in the sentence following the long estimate. Since $\lambda_j>\lambda_k\geq 0$, the correct comparison is
 
 $$
 0<\lambda_j-\lambda_k\leq\lambda_j,
@@ -93,17 +99,7 @@ $$
 -\frac{1}{\lambda_j-\lambda_k}\leq-\frac{1}{\lambda_j}.
 $$
 
-The displayed estimate in the paper has the correct sign. The Lean proof uses the latter inequality.
-
-### 3. The subtrace argument in Theorem 3.4
-
-For $m\geq 2$ and $\lambda_m>0$, the paper adds the subtrace inequalities for $1\leq q\leq m$. The Lean proof uses the terms $q=m-1$ and $q=m$. Indeed, $\lambda_1=\cdots=\lambda_{m-1}=0<\lambda_m$ gives $D_{m-1}=m-1$, and $m+(m-1)\leq m^2$. These terms yield the negative quadratic term needed in Young’s inequality.
-
-### 4. Theorem 2.5 and Corollary 2.6
-
-[HypersurfaceApps](CrtViscosity/Applications/HypersurfaceApps.lean) derives the Gauss and Codazzi equations for the immersion. In Euclidean space it also proves the Weingarten formula and the Hessian identities for coordinates and half the squared distance to the origin.
-
-For Theorem 2.5, `theorem_2_5_euclidean_hypersurface` derives the principal-direction inequality cited on [p. 11](https://arxiv.org/pdf/2012.03867v2#page=11) by differentiating $f_M^{-1}=G\circ\Phi$ along geodesics. In the general space form statement `theorem_2_5_spaceform_hypersurface_riemannian` this inequality is a hypothesis. For Corollary 2.6, `euclidean_exists_posDef_of_compact` obtains an elliptic point by maximizing $\lVert f(x)\rVert^2/2$.
+The displayed estimate in the paper has the correct sign. As on pp. 16–18, we [sum the subtrace inequalities](CrtViscosity/CRT/NonHomogeneousCRT.lean) for $1\leq q\leq m$ before applying Young’s inequality.
 
 ## Build and Verification
 
@@ -113,4 +109,4 @@ With [elan](https://github.com/leanprover/elan) installed, run the following com
 2. `lake build CrtViscosity`
 3. `lake env lean Verify.lean`
 
-The [toolchain](lean-toolchain) and [manifest](lake-manifest.json) pin Lean, mathlib, PaperLib and TauCeti. The 16 library modules and [Verify.lean](Verify.lean) contain 19,003 lines of Lean. The audit lists 57 declarations. The only reported axioms are `propext`, `Classical.choice` and `Quot.sound`. The library contains no `sorry`, `admit` or custom axioms.
+The [toolchain](lean-toolchain) and [manifest](lake-manifest.json) pin Lean, mathlib, PaperLib and TauCeti. The 35 library modules and [Verify.lean](Verify.lean) contain 22,019 lines of Lean. The audit lists 75 declarations. The only reported axioms are `propext`, `Classical.choice` and `Quot.sound`. The library contains no `sorry`, `admit` or custom axioms.

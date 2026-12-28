@@ -7,19 +7,10 @@ import TauCeti.Geometry.Manifold.Riemannian.Hessian.SecondDerivativeTest
 /-!
 # Fully Intrinsic Riemannian Formulations of the Viscosity Constant Rank Theorems
 
-This module upgrades the core viscosity and constant-rank theorems of Bryan–Ivaki–Scheuer
-(`arXiv:2012.03867v2`, Calc. Var. PDE 62 (2023), Art. 98) to **100% intrinsic Mathlib / TauCeti
-Riemannian manifold statements**, with **zero** postulated geometric or analytic interfaces:
-
-- Genuine smooth finite-dimensional Riemannian manifolds `(M, g, ∇_LC)` (`IsManifold I ∞ M`,
-  `RiemannianBundle`, `IsContMDiffRiemannianBundle`, `leviCivitaConnection I M`),
-- Genuine smooth symmetric `(0,2)`-tensors `SmoothBilinSection I M` and Levi-Civita Codazzi
-  tensors `IsLeviCivitaCodazzi I α`,
-- Genuine smooth $O(n)$-invariant, strictly elliptic, inverse-concave curvature functions
-  `SmoothHomogeneousCurvatureFn n Γ`,
-- **Proved** (never postulated!) PDE first & second covariant derivatives (`hpde_d1`, `hpde_d2`),
-  local uniform ellipticity & tensor bounds (`hlocal_bnds`) via smooth normal orthonormal frames
-  and $O(n)$-invariance of Frobenius norms, and the Riemannian Hessian chain rule for `f⁻¹`.
+This module treats the homogeneous equation on Riemannian manifolds and
+the intrinsic forms of Lemma 3.2 and Corollary 3.3. The older statements
+of Theorems 3.4 and 1.6 below take a `PointwiseCurvatureFn` as input.
+See `SmoothCRT` for the proofs starting from a smooth pointwise operator.
 
 ## Main Intrinsic Theorems
 
@@ -29,7 +20,7 @@ Riemannian manifold statements**, with **zero** postulated geometric or analytic
   `σ_m(α) - φ`),
 - `theorem_3_4_viscosity_inequality_riemannian`: **Theorem 3.4** (viscosity differential
   inequality for `σ_m(α)`),
-- `theorem_1_5_nonhomogeneous_crt_riemannian`: **Theorem 1.5** (Non-homogeneous Constant Rank
+- `theorem_1_5_nonhomogeneous_crt_riemannian`: **Theorem 1.6** (Non-homogeneous Constant Rank
   Theorem on `(M, g, ∇_LC)`),
 - `theorem_1_2_homogeneous_crt_riemannian`: **Theorem 1.2** (Homogeneous Constant Rank Theorem
   on `(M, g, ∇_LC)` with genuine `hessian I (fun y => (f y)⁻¹)` and `riemannCurvatureTensor`),
@@ -1509,8 +1500,8 @@ theorem theorem_3_4_viscosity_inequality_riemannian {m : ℕ} (hm1 : 1 ≤ m) (h
     exact h2 _
   rwa [← hlhs_eq]
 
-/-- **Intrinsic Theorem 1.5 (Non-Homogeneous Constant Rank Theorem)** on any connected smooth
-Riemannian manifold `(M, g, ∇_LC)`. -/
+/-- Intrinsic form with the estimates packaged in `PointwiseCurvatureFn`.
+See `theorem_1_6_nonhomogeneous_crt_riemannian` in `SmoothCRT` for Theorem 1.6. -/
 theorem theorem_1_5_nonhomogeneous_crt_riemannian [ConnectedSpace M]
     {Γ : CurvatureCone n}
     (F : PointwiseCurvatureFn (tauCetiRiemannianManifold I hn) Γ)

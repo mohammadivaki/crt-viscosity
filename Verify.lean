@@ -80,3 +80,25 @@ open CrtViscosity
 #print axioms theorem_2_5_spaceform_hypersurface_riemannian
 #print axioms theorem_2_5_euclidean_hypersurface
 #print axioms corollary_2_6_curvature_measures_euclidean
+
+-- Theorems 1.6 and 3.4 for a smooth pointwise operator
+#print axioms smooth_pointwise_local_bounds
+#print axioms smooth_pointwise_pde_deriv2
+#print axioms theorem_3_4_viscosity_inequality_smooth_local
+#print axioms theorem_3_4_viscosity_inequality_smooth
+#print axioms theorem_1_6_nonhomogeneous_crt_riemannian_local
+#print axioms theorem_1_6_nonhomogeneous_crt_riemannian
+
+-- Theorem 2.5 from the ambient Hessian condition
+#print axioms Spaceform.hessian_comp_immersion
+#print axioms Spaceform.mvfderiv_normalHeight
+#print axioms Spaceform.normal_principal
+#print axioms Spaceform.hessian_pair
+#print axioms Spaceform.frozen_hessian
+#print axioms Spaceform.uniform_bounds
+#print axioms Spaceform.normal_error
+#print axioms Spaceform.constant_rank_of_heights
+#print axioms Spaceform.ambientHessian_quadric_linear
+#print axioms Spaceform.curvatureTensor_quadric
+#print axioms theorem_2_5_quadric_hypersurface
+#print axioms theorem_2_5_euclidean_ambient

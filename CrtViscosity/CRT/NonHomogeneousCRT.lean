@@ -50,8 +50,9 @@ structure PointwiseCurvatureCore {M : Type*} [TopologicalSpace M] {n : ℕ}
         2 * (∑ i, ∑ j, rotMat Q (dA B x) i i * (η i j) ^ 2 / μ j) ≥
       ∑ i, ∑ j, ∑ r, ∑ s, rotTensor4 Q (Phi B x) i j r s * η i j * η r s
 
-/-- A pointwise curvature function `F(α, x)` on `(M, g)` with `Φ`-inverse concavity,
-following Bryan–Ivaki–Scheuer Definitions 1.3 and 1.4. -/
+/-- Coordinate formulation with estimates and the differentiated equation as inputs.
+For Theorem 1.6, `SmoothCRT` proves both facts for the tensor in the equation
+and applies the core theorem directly. -/
 structure PointwiseCurvatureFn {M : Type*} [TopologicalSpace M] {n : ℕ}
     (RM : RiemannianManifold M n) (Γ : CurvatureCone n)
     extends PointwiseCurvatureCore RM Γ where
@@ -410,7 +411,27 @@ private theorem phi_inverse_concave_limit {M : Type*} [TopologicalSpace M] {n : 
   rw [hlhs0, hrhs0] at hlim
   linarith
 
-set_option maxHeartbeats 800000 in
+/-- Add the inequalities for all the subtraces on pp. 16–18. The q-th
+inequality contributes q copies of the error bound and a quadratic term.
+For q = m the quadratic term has already been included in the bound. -/
+private lemma sum_subtrace_estimates {m : ℕ} (hm : 1 ≤ m) {L E : ℝ} (hE : 0 ≤ E)
+    (loss : ℕ → ℝ) (hlast : L ≤ (m : ℝ) * E)
+    (hearlier : ∀ q : ℕ, 1 ≤ q → q < m → 0 ≤ (q : ℝ) * E - loss q) :
+    L ≤ (m : ℝ)^2 * E - ∑ q ∈ Finset.Ico 1 m, loss q := by
+  have hsum : 0 ≤ ∑ q ∈ Finset.Ico 1 m, ((q : ℝ) * E - loss q) :=
+    Finset.sum_nonneg fun q hq =>
+      hearlier q (Finset.mem_Ico.mp hq).1 (Finset.mem_Ico.mp hq).2
+  rw [Finset.sum_sub_distrib] at hsum
+  have hbound : ∑ q ∈ Finset.Ico 1 m, (q : ℝ) * E ≤ ((m : ℝ) - 1) * ((m : ℝ) * E) := by
+    calc
+      _ ≤ ∑ _q ∈ Finset.Ico 1 m, (m : ℝ) * E := by
+        refine Finset.sum_le_sum fun q hq => mul_le_mul_of_nonneg_right ?_ hE
+        exact_mod_cast (Finset.mem_Ico.mp hq).2.le
+      _ = _ := by
+        rw [Finset.sum_const, nsmul_eq_mul, Nat.card_Ico, Nat.cast_sub hm, Nat.cast_one]
+  linarith only [hsum,hbound,hlast]
+
+set_option maxHeartbeats 1400000 in
 /-- **Core Bryan–Ivaki–Scheuer Theorem 3.4 (`viscosity`)** taking a `PointwiseCurvatureCore`
 together with local bounds and the 2nd PDE derivative specifically for the solution tensor `α`. -/
 theorem theorem_3_4_viscosity_inequality_core {M : Type*} [TopologicalSpace M] {n m : ℕ}
@@ -1012,6 +1033,167 @@ theorem theorem_3_4_viscosity_inequality_core {M : Type*} [TopologicalSpace M] {
             rw [hcard]
   have hper_q_nonneg : 0 ≤ ((n : ℝ) * Fmax * M4 + cω) * ξ x + (8 * (n : ℝ) ^ 2 * M4 * M3 + cω) * S_bad := by
     positivity
+  -- For 1 ≤ q < m the first q eigenvalues vanish, whence Dq = D₁.
+  let D₁ := multCutoff hA0 1 (le_refl 1) (le_trans hm1 hmn)
+  have hDle : D₁ ≤ Dm := by
+    unfold D₁ Dm multCutoff
+    apply Finset.card_le_card
+    intro i hi
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, hsort_eq] at hi ⊢
+    exact hi.trans (hlam_mono (Nat.zero_le _))
+  have hDq (q : ℕ) (hq : 1 ≤ q) (hqm : q < m) :
+      multCutoff hA0 q hq (by omega) = D₁ := by
+    have hz := hlam_zero_lt ⟨q - 1, by omega⟩ (show q - 1 < m - 1 by omega)
+    have hz' := hlam_zero_lt ⟨0, by omega⟩ (show (0 : ℕ) < m - 1 by omega)
+    unfold D₁ multCutoff
+    congr 1
+    ext j
+    simp only [Finset.mem_filter, hsort_eq, hz, hz', Nat.sub_self]
+  let loss (q : ℕ) := 2 * ∑ k ∈ Finset.univ.filter (fun r : Fin n => r.val < q),
+    ∑ j ∈ Finset.univ.filter (fun r : Fin n => D₁ ≤ r.val ∧ r.val < Dm),
+      ∑ i : Fin n, F1 i i * (α1 k j i) ^ 2 / (lam j - lam k)
+  have hloss (q : ℕ) (hq : q ∈ Finset.Ico 1 m) : 0 ≤ loss q := by
+    have hqm := (Finset.mem_Ico.mp hq).2
+    refine mul_nonneg (by norm_num) (Finset.sum_nonneg fun k hk =>
+      Finset.sum_nonneg fun j _ => Finset.sum_nonneg fun i _ => ?_)
+    have hk' := (Finset.mem_filter.mp hk).2
+    rw [hlam_zero_lt k (by omega), sub_zero]
+    exact div_nonneg (mul_nonneg (hF1_pos i).le (sq_nonneg _)) (hlam_nn j)
+  have hall := sum_subtrace_estimates hm1 hper_q_nonneg loss
+    (hm_weighted.trans hRHS_m_le)
+  have hearlier : ∀ q : ℕ, 1 ≤ q → q < m →
+      0 ≤ (q : ℝ) * (((n : ℝ) * Fmax * M4 + cω) * ξ x +
+        (8 * (n : ℝ) ^ 2 * M4 * M3 + cω) * S_bad) - loss q := by
+    intro q hq1 hqm
+    have hq_weighted :
+        0 ≤ (∑ k ∈ Finset.univ.filter (fun j : Fin n => j.val < q),
+              ((∑ i : Fin n, F1 i i * α2 k k i i) -
+                2 * ∑ j ∈ Finset.univ.filter (fun r : Fin n => Dm ≤ r.val),
+                  ∑ i : Fin n, F1 i i * (α1 k j i) ^ 2 / (lam j - lam k))) -
+            2 * ∑ k ∈ Finset.univ.filter (fun r : Fin n => r.val < q),
+              ∑ j ∈ Finset.univ.filter (fun r : Fin n => D₁ ≤ r.val ∧ r.val < Dm),
+                ∑ i : Fin n, F1 i i * (α1 k j i) ^ 2 / (lam j - lam k) := by
+      have hmul : ∀ i : Fin n, 0 ≤
+          F1 i i * ((∑ k ∈ Finset.univ.filter (fun j : Fin n => j.val < q), α2 k k i i) -
+            2 * ∑ k ∈ Finset.univ.filter (fun j : Fin n => j.val < q),
+              ∑ j ∈ Finset.univ.filter (fun r : Fin n => D₁ ≤ r.val),
+                (α1 k j i) ^ 2 / (lam j - lam k)) := fun i => by
+        have h := hlem_q q hq1 hqm i
+        rw [hDq q hq1 hqm] at h
+        exact mul_nonneg (le_of_lt (hF1_pos i)) h
+      have hsum0 : 0 ≤ ∑ i : Fin n, F1 i i *
+          ((∑ k ∈ Finset.univ.filter (fun j : Fin n => j.val < q), α2 k k i i) -
+            2 * ∑ k ∈ Finset.univ.filter (fun j : Fin n => j.val < q),
+              ∑ j ∈ Finset.univ.filter (fun r : Fin n => D₁ ≤ r.val),
+                (α1 k j i) ^ 2 / (lam j - lam k)) :=
+        Finset.sum_nonneg fun i _ => hmul i
+      have hsplit_j : ∀ (k : Fin n), k.val < q → ∀ (i : Fin n),
+          ∑ j ∈ Finset.univ.filter (fun r : Fin n => D₁ ≤ r.val),
+            F1 i i * (α1 k j i) ^ 2 / (lam j - lam k) =
+          (∑ j ∈ Finset.univ.filter (fun r : Fin n => Dm ≤ r.val),
+            F1 i i * (α1 k j i) ^ 2 / (lam j - lam k)) +
+          (∑ j ∈ Finset.univ.filter (fun r : Fin n => D₁ ≤ r.val ∧ r.val < Dm),
+            F1 i i * (α1 k j i) ^ 2 / (lam j - lam k)) := by
+        intro k _hk i
+        have hunion : Finset.univ.filter (fun r : Fin n => D₁ ≤ r.val) =
+            Finset.univ.filter (fun r : Fin n => Dm ≤ r.val) ∪
+            Finset.univ.filter (fun r : Fin n => D₁ ≤ r.val ∧ r.val < Dm) := by
+          ext r; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union]; omega
+        have hdisj : Disjoint (Finset.univ.filter (fun r : Fin n => Dm ≤ r.val))
+            (Finset.univ.filter (fun r : Fin n => D₁ ≤ r.val ∧ r.val < Dm)) := by
+          rw [Finset.disjoint_filter]; intro r _ h1 h2; omega
+        rw [hunion, Finset.sum_union hdisj]
+      -- Rearrange `hsum0` using `hsplit_j`.
+      have hrew :
+          ∑ i : Fin n, F1 i i *
+            ((∑ k ∈ Finset.univ.filter (fun j : Fin n => j.val < q), α2 k k i i) -
+              2 * ∑ k ∈ Finset.univ.filter (fun j : Fin n => j.val < q),
+                ∑ j ∈ Finset.univ.filter (fun r : Fin n => D₁ ≤ r.val),
+                  (α1 k j i) ^ 2 / (lam j - lam k)) =
+          (∑ k ∈ Finset.univ.filter (fun j : Fin n => j.val < q),
+            ((∑ i : Fin n, F1 i i * α2 k k i i) -
+              2 * ∑ j ∈ Finset.univ.filter (fun r : Fin n => Dm ≤ r.val),
+                ∑ i : Fin n, F1 i i * (α1 k j i) ^ 2 / (lam j - lam k))) -
+          2 * ∑ k ∈ Finset.univ.filter (fun r : Fin n => r.val < q),
+            ∑ j ∈ Finset.univ.filter (fun r : Fin n => D₁ ≤ r.val ∧ r.val < Dm),
+              ∑ i : Fin n, F1 i i * (α1 k j i) ^ 2 / (lam j - lam k) := by
+        simp_rw [mul_sub, Finset.sum_sub_distrib]
+        have hpartA : ∑ i : Fin n, F1 i i * ∑ k ∈ Finset.univ.filter (fun j : Fin n => j.val < q),
+            α2 k k i i =
+            ∑ k ∈ Finset.univ.filter (fun j : Fin n => j.val < q), ∑ i : Fin n, F1 i i * α2 k k i i := by
+          simp_rw [Finset.mul_sum]; exact Finset.sum_comm
+        have hpartB :
+            ∑ i : Fin n, F1 i i * (2 * ∑ k ∈ Finset.univ.filter (fun j : Fin n => j.val < q),
+              ∑ j ∈ Finset.univ.filter (fun r : Fin n => D₁ ≤ r.val), (α1 k j i) ^ 2 / (lam j - lam k)) =
+            2 * ∑ k ∈ Finset.univ.filter (fun j : Fin n => j.val < q),
+              (∑ j ∈ Finset.univ.filter (fun r : Fin n => Dm ≤ r.val),
+                ∑ i : Fin n, F1 i i * (α1 k j i) ^ 2 / (lam j - lam k)) +
+            2 * ∑ k ∈ Finset.univ.filter (fun r : Fin n => r.val < q),
+              ∑ j ∈ Finset.univ.filter (fun r : Fin n => D₁ ≤ r.val ∧ r.val < Dm),
+                ∑ i : Fin n, F1 i i * (α1 k j i) ^ 2 / (lam j - lam k) := by
+          have h1 : ∀ i : Fin n,
+              F1 i i * (2 * ∑ k ∈ Finset.univ.filter (fun j : Fin n => j.val < q),
+                ∑ j ∈ Finset.univ.filter (fun r : Fin n => D₁ ≤ r.val), (α1 k j i) ^ 2 / (lam j - lam k)) =
+              2 * ∑ k ∈ Finset.univ.filter (fun j : Fin n => j.val < q),
+                ∑ j ∈ Finset.univ.filter (fun r : Fin n => D₁ ≤ r.val),
+                  F1 i i * (α1 k j i) ^ 2 / (lam j - lam k) := fun i => by
+            rw [← mul_assoc, mul_comm (F1 i i) 2, mul_assoc]
+            refine congrArg (2 * ·) ?_
+            rw [Finset.mul_sum]
+            refine Finset.sum_congr rfl fun k _ => ?_
+            rw [Finset.mul_sum]
+            refine Finset.sum_congr rfl fun j _ => by ring
+          have h2 : ∀ k ∈ Finset.univ.filter (fun j : Fin n => j.val < q),
+              ∑ i : Fin n, ∑ j ∈ Finset.univ.filter (fun r : Fin n => D₁ ≤ r.val),
+                F1 i i * (α1 k j i) ^ 2 / (lam j - lam k) =
+              (∑ j ∈ Finset.univ.filter (fun r : Fin n => Dm ≤ r.val),
+                ∑ i : Fin n, F1 i i * (α1 k j i) ^ 2 / (lam j - lam k)) +
+              (∑ j ∈ Finset.univ.filter (fun r : Fin n => D₁ ≤ r.val ∧ r.val < Dm),
+                ∑ i : Fin n, F1 i i * (α1 k j i) ^ 2 / (lam j - lam k)) := by
+            intro k hk
+            simp_rw [hsplit_j k (Finset.mem_filter.mp hk).2, Finset.sum_add_distrib]
+            exact congrArg₂ (· + ·) Finset.sum_comm Finset.sum_comm
+          calc
+            ∑ i : Fin n, F1 i i * (2 * ∑ k ∈ Finset.univ.filter (fun j : Fin n => j.val < q),
+              ∑ j ∈ Finset.univ.filter (fun r : Fin n => D₁ ≤ r.val), (α1 k j i) ^ 2 / (lam j - lam k))
+                = ∑ i : Fin n, 2 * ∑ k ∈ Finset.univ.filter (fun j : Fin n => j.val < q),
+                    ∑ j ∈ Finset.univ.filter (fun r : Fin n => D₁ ≤ r.val),
+                      F1 i i * (α1 k j i) ^ 2 / (lam j - lam k) :=
+                  Finset.sum_congr rfl fun i _ => h1 i
+            _ = 2 * ∑ k ∈ Finset.univ.filter (fun j : Fin n => j.val < q),
+                  ∑ i : Fin n, ∑ j ∈ Finset.univ.filter (fun r : Fin n => D₁ ≤ r.val),
+                    F1 i i * (α1 k j i) ^ 2 / (lam j - lam k) := by
+                  rw [← Finset.mul_sum, Finset.sum_comm]
+            _ = 2 * ∑ k ∈ Finset.univ.filter (fun j : Fin n => j.val < q),
+                  ((∑ j ∈ Finset.univ.filter (fun r : Fin n => Dm ≤ r.val),
+                      ∑ i : Fin n, F1 i i * (α1 k j i) ^ 2 / (lam j - lam k)) +
+                    (∑ j ∈ Finset.univ.filter (fun r : Fin n => D₁ ≤ r.val ∧ r.val < Dm),
+                      ∑ i : Fin n, F1 i i * (α1 k j i) ^ 2 / (lam j - lam k))) :=
+                  congrArg (2 * ·) (Finset.sum_congr rfl h2)
+            _ = _ := by rw [Finset.sum_add_distrib, mul_add]
+        rw [hpartA, hpartB, ← Finset.mul_sum]
+        ring
+      linarith
+    -- Bound the positive part of `hq_weighted` using `hper_k`:
+    have hRHS_q_le :
+        ∑ k ∈ Finset.univ.filter (fun j : Fin n => j.val < q),
+          ((∑ i : Fin n, F1 i i * α2 k k i i) -
+            2 * ∑ j ∈ Finset.univ.filter (fun r : Fin n => Dm ≤ r.val),
+              ∑ i : Fin n, F1 i i * (α1 k j i) ^ 2 / (lam j - lam k)) ≤
+        (q : ℝ) *
+          (((n : ℝ) * Fmax * M4 + cω) * ξ x + (8 * (n : ℝ) ^ 2 * M4 * M3 + cω) * S_bad) := by
+      calc
+        _ ≤ ∑ _k ∈ Finset.univ.filter (fun j : Fin n => j.val < q),
+              (((n : ℝ) * Fmax * M4 + cω) * ξ x + (8 * (n : ℝ) ^ 2 * M4 * M3 + cω) * S_bad) :=
+              Finset.sum_le_sum fun k hk => hper_k k (by have := (Finset.mem_filter.mp hk).2; omega)
+        _ = (q : ℝ) *
+              (((n : ℝ) * Fmax * M4 + cω) * ξ x + (8 * (n : ℝ) ^ 2 * M4 * M3 + cω) * S_bad) := by
+              rw [Finset.sum_const, nsmul_eq_mul]
+              have hcard : ((Finset.univ.filter (fun j : Fin n => j.val < q)).card : ℝ) = (q : ℝ) := by
+                exact_mod_cast card_filter_lt_fin q (by omega)
+              rw [hcard]
+    exact hq_weighted.trans (sub_le_sub hRHS_q_le le_rfl)
+  have hfull := hall hearlier
   -- Helper: Corollary 3.3 bounds at `x` in frame `Q`.
   have hcor33 := fun i => corollary_3_3_nabla_alpha hm1 hmn α hpsd hker x Q hQ hQ' lam hlam_mono hdiag hξ i
   -- Helper: `|gξ a| ≤ Real.sqrt (∑ r, (gξ r)^2)`.
@@ -1037,16 +1219,11 @@ theorem theorem_3_4_viscosity_inequality_core {M : Type*} [TopologicalSpace M] {
         rw [hD1_eq_Dm]; exact (Finset.mem_filter.mp hc).2
       have h0 : α1 b c a = 0 := (hcor33 a).1 hlam0 b c hb1 hc1
       simp [h0]
-    have hm_le_m2 : (m : ℝ) ≤ (m : ℝ) ^ 2 := by
-      have hm1' : (1 : ℝ) ≤ (m : ℝ) := by exact_mod_cast hm1
-      nlinarith
-    have hle1 : ∑ i : Fin n, F1 i i * Hξ i i ≤ (m : ℝ) * (((n : ℝ) * Fmax * M4 + cω) * ξ x) := by
-      have h := le_trans hm_weighted hRHS_m_le
-      simpa [hSbad_zero] using h
-    have hle2 : (m : ℝ) * (((n : ℝ) * Fmax * M4 + cω) * ξ x) ≤ C_xi * ξ x := by
-      have h1 : (m : ℝ) * (((n : ℝ) * Fmax * M4 + cω) * ξ x) ≤
-          (m : ℝ) ^ 2 * (((n : ℝ) * Fmax * M4 + cω) * ξ x) :=
-        mul_le_mul_of_nonneg_right hm_le_m2 (by positivity)
+    have hle1 : ∑ i : Fin n, F1 i i * Hξ i i ≤
+        (m : ℝ)^2 * (((n : ℝ) * Fmax * M4 + cω) * ξ x) := by
+      have h := hfull.trans (sub_le_self _ (Finset.sum_nonneg hloss))
+      simpa only [hSbad_zero, mul_zero, add_zero] using h
+    have hle2 : (m : ℝ)^2 * (((n : ℝ) * Fmax * M4 + cω) * ξ x) ≤ C_xi * ξ x := by
       have h2 : (m : ℝ) ^ 2 * ((n : ℝ) * Fmax * M4 + cω) ≤ C_xi := by
         simp only [C_xi]
         have hnn : 0 ≤ (n : ℝ) ^ 3 * ((2 * C_diff) ^ 2 / (8 * lamF)) := by positivity
@@ -1099,7 +1276,7 @@ theorem theorem_3_4_viscosity_inequality_core {M : Type*} [TopologicalSpace M] {
             Finset.sum_le_sum fun a _ => hterm a
           _ = (n : ℝ) ^ 3 * Real.sqrt (∑ r : Fin n, (gξ r) ^ 2) := by
             simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]; ring
-      have hcomb := le_trans hm_weighted hRHS_m_le
+      have hcomb := hfull.trans (sub_le_self _ (Finset.sum_nonneg hloss))
       have hm1_r : (m : ℝ) = 1 := by exact_mod_cast hm_eq1
       rw [hm1_r] at hcomb
       have hCxi_ge : ((n : ℝ) * Fmax * M4 + cω) ≤ C_xi := by
@@ -1120,28 +1297,10 @@ theorem theorem_3_4_viscosity_inequality_core {M : Type*} [TopologicalSpace M] {
         mul_le_mul_of_nonneg_right (le_max_right _ _) (Real.sqrt_nonneg _)
       linarith
     · -- Subcase B2: `2 ≤ m` and `0 < λ_{m-1} = ξ x`!
-      -- Use the extra `q = m - 1` inequality from `hlem_q` (where `D_{m-1} = m - 1`)!
       have hm2 : 2 ≤ m := by omega
       have hq1 : 1 ≤ m - 1 := by omega
       have hqm : m - 1 < m := by omega
       have hlam0 : lam ⟨0, by omega⟩ = 0 := hlam_zero_lt ⟨0, by omega⟩ (show (0 : ℕ) < m - 1 by omega)
-      have hlam_m2 : lam ⟨m - 1 - 1, by omega⟩ = 0 :=
-        hlam_zero_lt ⟨m - 1 - 1, by omega⟩ (show m - 1 - 1 < m - 1 by omega)
-      -- Show `multCutoff hA0 (m - 1) = m - 1` and `multCutoff hA0 1 = m - 1`!
-      have hDm1_eq : multCutoff hA0 (m - 1) hq1 (by omega) = m - 1 := by
-        unfold multCutoff
-        have hfilt : Finset.univ.filter (fun j : Fin n => sortedEig hA0 j ≤ sortedEig hA0 ⟨m - 1 - 1, by omega⟩) =
-            Finset.univ.filter (fun j : Fin n => j.val < m - 1) := by
-          ext j
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and, hsort_eq, hlam_m2]
-          constructor
-          · intro hj
-            by_contra hge
-            push Not at hge
-            have hge' : lam ⟨m - 1, by omega⟩ ≤ lam j := hlam_mono (show ⟨m - 1, by omega⟩ ≤ j from hge)
-            linarith
-          · intro hj; rw [hlam_zero_lt j hj]
-        rw [hfilt, card_filter_lt_fin (m - 1) (by omega)]
       have hD1_eq : multCutoff hA0 1 (le_refl 1) (le_trans hm1 hmn) = m - 1 := by
         unfold multCutoff
         have hfilt : Finset.univ.filter (fun j : Fin n => sortedEig hA0 j ≤ sortedEig hA0 ⟨0, by omega⟩) =
@@ -1156,151 +1315,23 @@ theorem theorem_3_4_viscosity_inequality_core {M : Type*} [TopologicalSpace M] {
             linarith
           · intro hj; rw [hlam_zero_lt j hj]
         rw [hfilt, card_filter_lt_fin (m - 1) (by omega)]
-      -- Weighted `q = m - 1` inequality:
-      have hq_weighted :
-          0 ≤ (∑ k ∈ Finset.univ.filter (fun j : Fin n => j.val < m - 1),
-                ((∑ i : Fin n, F1 i i * α2 k k i i) -
-                  2 * ∑ j ∈ Finset.univ.filter (fun r : Fin n => Dm ≤ r.val),
-                    ∑ i : Fin n, F1 i i * (α1 k j i) ^ 2 / (lam j - lam k))) -
-              2 * ∑ k ∈ Finset.univ.filter (fun r : Fin n => r.val < m - 1),
-                ∑ j ∈ Finset.univ.filter (fun r : Fin n => m - 1 ≤ r.val ∧ r.val < Dm),
-                  ∑ i : Fin n, F1 i i * (α1 k j i) ^ 2 / ξ x := by
-        have hmul : ∀ i : Fin n, 0 ≤
-            F1 i i * ((∑ k ∈ Finset.univ.filter (fun j : Fin n => j.val < m - 1), α2 k k i i) -
-              2 * ∑ k ∈ Finset.univ.filter (fun j : Fin n => j.val < m - 1),
-                ∑ j ∈ Finset.univ.filter (fun r : Fin n => m - 1 ≤ r.val),
-                  (α1 k j i) ^ 2 / (lam j - lam k)) := fun i => by
-          have h := hlem_q (m - 1) hq1 hqm i
-          rw [hDm1_eq] at h
-          exact mul_nonneg (le_of_lt (hF1_pos i)) h
-        have hsum0 : 0 ≤ ∑ i : Fin n, F1 i i *
-            ((∑ k ∈ Finset.univ.filter (fun j : Fin n => j.val < m - 1), α2 k k i i) -
-              2 * ∑ k ∈ Finset.univ.filter (fun j : Fin n => j.val < m - 1),
-                ∑ j ∈ Finset.univ.filter (fun r : Fin n => m - 1 ≤ r.val),
-                  (α1 k j i) ^ 2 / (lam j - lam k)) :=
-          Finset.sum_nonneg fun i _ => hmul i
-        -- Split `j ≥ m - 1` into `m - 1 ≤ j < Dm` (where `lam j - lam k = ξ x`) and `Dm ≤ j`!
-        have hsplit_j : ∀ (k : Fin n), k.val < m - 1 → ∀ (i : Fin n),
-            ∑ j ∈ Finset.univ.filter (fun r : Fin n => m - 1 ≤ r.val),
-              F1 i i * (α1 k j i) ^ 2 / (lam j - lam k) =
-            (∑ j ∈ Finset.univ.filter (fun r : Fin n => Dm ≤ r.val),
-              F1 i i * (α1 k j i) ^ 2 / (lam j - lam k)) +
-            (∑ j ∈ Finset.univ.filter (fun r : Fin n => m - 1 ≤ r.val ∧ r.val < Dm),
-              F1 i i * (α1 k j i) ^ 2 / ξ x) := by
-          intro k hk i
-          have hunion : Finset.univ.filter (fun r : Fin n => m - 1 ≤ r.val) =
-              Finset.univ.filter (fun r : Fin n => Dm ≤ r.val) ∪
-              Finset.univ.filter (fun r : Fin n => m - 1 ≤ r.val ∧ r.val < Dm) := by
-            ext r; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union]; omega
-          have hdisj : Disjoint (Finset.univ.filter (fun r : Fin n => Dm ≤ r.val))
-              (Finset.univ.filter (fun r : Fin n => m - 1 ≤ r.val ∧ r.val < Dm)) := by
-            rw [Finset.disjoint_filter]; intro r _ h1 h2; omega
-          rw [hunion, Finset.sum_union hdisj]
-          congr 1
-          refine Finset.sum_congr rfl fun j hj => ?_
-          obtain ⟨hj1, hj2⟩ := (Finset.mem_filter.mp hj).2
-          have hlamj : lam j = ξ x := by
-            rw [hξ_val]
-            have h := sortedEig_eq_of_mem_block hA0 hm1 hmn hj1 hj2
-            simpa [hsort_eq] using h
-          have hlamk : lam k = 0 := hlam_zero_lt k hk
-          rw [hlamj, hlamk, sub_zero]
-        -- Rearrange `hsum0` using `hsplit_j`.
-        have hrew :
-            ∑ i : Fin n, F1 i i *
-              ((∑ k ∈ Finset.univ.filter (fun j : Fin n => j.val < m - 1), α2 k k i i) -
-                2 * ∑ k ∈ Finset.univ.filter (fun j : Fin n => j.val < m - 1),
-                  ∑ j ∈ Finset.univ.filter (fun r : Fin n => m - 1 ≤ r.val),
-                    (α1 k j i) ^ 2 / (lam j - lam k)) =
-            (∑ k ∈ Finset.univ.filter (fun j : Fin n => j.val < m - 1),
-              ((∑ i : Fin n, F1 i i * α2 k k i i) -
-                2 * ∑ j ∈ Finset.univ.filter (fun r : Fin n => Dm ≤ r.val),
-                  ∑ i : Fin n, F1 i i * (α1 k j i) ^ 2 / (lam j - lam k))) -
+      -- In the sum of nonnegative quadratic terms keep the q = m - 1 summand.
+      have hkeep : loss (m - 1) ≤ ∑ q ∈ Finset.Ico 1 m, loss q :=
+        Finset.single_le_sum hloss (Finset.mem_Ico.mpr ⟨hq1, hqm⟩)
+      have hpenalty : loss (m - 1) =
             2 * ∑ k ∈ Finset.univ.filter (fun r : Fin n => r.val < m - 1),
               ∑ j ∈ Finset.univ.filter (fun r : Fin n => m - 1 ≤ r.val ∧ r.val < Dm),
                 ∑ i : Fin n, F1 i i * (α1 k j i) ^ 2 / ξ x := by
-          simp_rw [mul_sub, Finset.sum_sub_distrib]
-          have hpartA : ∑ i : Fin n, F1 i i * ∑ k ∈ Finset.univ.filter (fun j : Fin n => j.val < m - 1),
-              α2 k k i i =
-              ∑ k ∈ Finset.univ.filter (fun j : Fin n => j.val < m - 1), ∑ i : Fin n, F1 i i * α2 k k i i := by
-            simp_rw [Finset.mul_sum]; exact Finset.sum_comm
-          have hpartB :
-              ∑ i : Fin n, F1 i i * (2 * ∑ k ∈ Finset.univ.filter (fun j : Fin n => j.val < m - 1),
-                ∑ j ∈ Finset.univ.filter (fun r : Fin n => m - 1 ≤ r.val), (α1 k j i) ^ 2 / (lam j - lam k)) =
-              2 * ∑ k ∈ Finset.univ.filter (fun j : Fin n => j.val < m - 1),
-                (∑ j ∈ Finset.univ.filter (fun r : Fin n => Dm ≤ r.val),
-                  ∑ i : Fin n, F1 i i * (α1 k j i) ^ 2 / (lam j - lam k)) +
-              2 * ∑ k ∈ Finset.univ.filter (fun r : Fin n => r.val < m - 1),
-                ∑ j ∈ Finset.univ.filter (fun r : Fin n => m - 1 ≤ r.val ∧ r.val < Dm),
-                  ∑ i : Fin n, F1 i i * (α1 k j i) ^ 2 / ξ x := by
-            have h1 : ∀ i : Fin n,
-                F1 i i * (2 * ∑ k ∈ Finset.univ.filter (fun j : Fin n => j.val < m - 1),
-                  ∑ j ∈ Finset.univ.filter (fun r : Fin n => m - 1 ≤ r.val), (α1 k j i) ^ 2 / (lam j - lam k)) =
-                2 * ∑ k ∈ Finset.univ.filter (fun j : Fin n => j.val < m - 1),
-                  ∑ j ∈ Finset.univ.filter (fun r : Fin n => m - 1 ≤ r.val),
-                    F1 i i * (α1 k j i) ^ 2 / (lam j - lam k) := fun i => by
-              rw [← mul_assoc, mul_comm (F1 i i) 2, mul_assoc]
-              refine congrArg (2 * ·) ?_
-              rw [Finset.mul_sum]
-              refine Finset.sum_congr rfl fun k _ => ?_
-              rw [Finset.mul_sum]
-              refine Finset.sum_congr rfl fun j _ => by ring
-            have h2 : ∀ k ∈ Finset.univ.filter (fun j : Fin n => j.val < m - 1),
-                ∑ i : Fin n, ∑ j ∈ Finset.univ.filter (fun r : Fin n => m - 1 ≤ r.val),
-                  F1 i i * (α1 k j i) ^ 2 / (lam j - lam k) =
-                (∑ j ∈ Finset.univ.filter (fun r : Fin n => Dm ≤ r.val),
-                  ∑ i : Fin n, F1 i i * (α1 k j i) ^ 2 / (lam j - lam k)) +
-                (∑ j ∈ Finset.univ.filter (fun r : Fin n => m - 1 ≤ r.val ∧ r.val < Dm),
-                  ∑ i : Fin n, F1 i i * (α1 k j i) ^ 2 / ξ x) := by
-              intro k hk
-              simp_rw [hsplit_j k (Finset.mem_filter.mp hk).2, Finset.sum_add_distrib]
-              exact congrArg₂ (· + ·) Finset.sum_comm Finset.sum_comm
-            calc
-              ∑ i : Fin n, F1 i i * (2 * ∑ k ∈ Finset.univ.filter (fun j : Fin n => j.val < m - 1),
-                ∑ j ∈ Finset.univ.filter (fun r : Fin n => m - 1 ≤ r.val), (α1 k j i) ^ 2 / (lam j - lam k))
-                  = ∑ i : Fin n, 2 * ∑ k ∈ Finset.univ.filter (fun j : Fin n => j.val < m - 1),
-                      ∑ j ∈ Finset.univ.filter (fun r : Fin n => m - 1 ≤ r.val),
-                        F1 i i * (α1 k j i) ^ 2 / (lam j - lam k) :=
-                    Finset.sum_congr rfl fun i _ => h1 i
-              _ = 2 * ∑ k ∈ Finset.univ.filter (fun j : Fin n => j.val < m - 1),
-                    ∑ i : Fin n, ∑ j ∈ Finset.univ.filter (fun r : Fin n => m - 1 ≤ r.val),
-                      F1 i i * (α1 k j i) ^ 2 / (lam j - lam k) := by
-                    rw [← Finset.mul_sum, Finset.sum_comm]
-              _ = 2 * ∑ k ∈ Finset.univ.filter (fun j : Fin n => j.val < m - 1),
-                    ((∑ j ∈ Finset.univ.filter (fun r : Fin n => Dm ≤ r.val),
-                        ∑ i : Fin n, F1 i i * (α1 k j i) ^ 2 / (lam j - lam k)) +
-                      (∑ j ∈ Finset.univ.filter (fun r : Fin n => m - 1 ≤ r.val ∧ r.val < Dm),
-                        ∑ i : Fin n, F1 i i * (α1 k j i) ^ 2 / ξ x)) :=
-                    congrArg (2 * ·) (Finset.sum_congr rfl h2)
-              _ = _ := by rw [Finset.sum_add_distrib, mul_add]
-          rw [hpartA, hpartB, ← Finset.mul_sum]
-          ring
-        linarith
-      -- Bound the positive part of `hq_weighted` using `hper_k`:
-      have hRHS_q_le :
-          ∑ k ∈ Finset.univ.filter (fun j : Fin n => j.val < m - 1),
-            ((∑ i : Fin n, F1 i i * α2 k k i i) -
-              2 * ∑ j ∈ Finset.univ.filter (fun r : Fin n => Dm ≤ r.val),
-                ∑ i : Fin n, F1 i i * (α1 k j i) ^ 2 / (lam j - lam k)) ≤
-          ((m - 1 : ℕ) : ℝ) *
-            (((n : ℝ) * Fmax * M4 + cω) * ξ x + (8 * (n : ℝ) ^ 2 * M4 * M3 + cω) * S_bad) := by
-        calc
-          _ ≤ ∑ _k ∈ Finset.univ.filter (fun j : Fin n => j.val < m - 1),
-                (((n : ℝ) * Fmax * M4 + cω) * ξ x + (8 * (n : ℝ) ^ 2 * M4 * M3 + cω) * S_bad) :=
-                Finset.sum_le_sum fun k hk => hper_k k (by have := (Finset.mem_filter.mp hk).2; omega)
-          _ = ((m - 1 : ℕ) : ℝ) *
-                (((n : ℝ) * Fmax * M4 + cω) * ξ x + (8 * (n : ℝ) ^ 2 * M4 * M3 + cω) * S_bad) := by
-                rw [Finset.sum_const, nsmul_eq_mul]
-                have hcard : ((Finset.univ.filter (fun j : Fin n => j.val < m - 1)).card : ℝ) = ((m - 1 : ℕ) : ℝ) := by
-                  exact_mod_cast card_filter_lt_fin (m - 1) (by omega)
-                rw [hcard]
-      -- Add `hm_weighted` and `hq_weighted`! Since `m + (m - 1) ≤ m^2` (for `m ≥ 2`):
-      have hm_sum_le : (m : ℝ) + ((m - 1 : ℕ) : ℝ) ≤ (m : ℝ) ^ 2 := by
-        have h1 : (m : ℝ) + ((m - 1 : ℕ) : ℝ) = 2 * (m : ℝ) - 1 := by
-          have : ((m - 1 : ℕ) : ℝ) = (m : ℝ) - 1 := Nat.cast_sub (by omega)
-          linarith
-        have hm2' : (2 : ℝ) ≤ (m : ℝ) := by exact_mod_cast hm2
-        nlinarith
+        unfold loss D₁
+        rw [hD1_eq]
+        congr 1
+        refine Finset.sum_congr rfl fun k hk => Finset.sum_congr rfl fun j hj => ?_
+        obtain ⟨hj1, hj2⟩ := (Finset.mem_filter.mp hj).2
+        have hlamj : lam j = ξ x := by
+          rw [hξ_val]
+          have h := sortedEig_eq_of_mem_block hA0 hm1 hmn hj1 hj2
+          simpa [hsort_eq] using h
+        rw [hlamj, hlam_zero_lt k (Finset.mem_filter.mp hk).2, sub_zero]
       have hcombined :
           ∑ i : Fin n, F1 i i * Hξ i i ≤
           (m : ℝ) ^ 2 * ((n : ℝ) * Fmax * M4 + cω) * ξ x + C_diff * S_bad -
@@ -1344,20 +1375,9 @@ theorem theorem_3_4_viscosity_inequality_core {M : Type*} [TopologicalSpace M] {
           refine Finset.sum_le_sum fun b _ => Finset.sum_le_sum fun c _ => Finset.sum_le_sum fun a _ => ?_
           exact div_le_div_of_nonneg_right
             (mul_le_mul_of_nonneg_right (hF1_bnds a).1 (sq_nonneg _)) (le_of_lt hξ_pos)
-        have htot := add_le_add (le_trans hm_weighted hRHS_m_le)
-          (show 0 ≤ ((m - 1 : ℕ) : ℝ) * (((n : ℝ) * Fmax * M4 + cω) * ξ x +
-              (8 * (n : ℝ) ^ 2 * M4 * M3 + cω) * S_bad) -
-            2 * ∑ k ∈ Finset.univ.filter (fun r : Fin n => r.val < m - 1),
-              ∑ j ∈ Finset.univ.filter (fun r : Fin n => m - 1 ≤ r.val ∧ r.val < Dm),
-                ∑ i : Fin n, F1 i i * (α1 k j i) ^ 2 / ξ x by linarith)
-        have hmul_m2 :
-            ((m : ℝ) + ((m - 1 : ℕ) : ℝ)) *
-              (((n : ℝ) * Fmax * M4 + cω) * ξ x + (8 * (n : ℝ) ^ 2 * M4 * M3 + cω) * S_bad) ≤
-            (m : ℝ) ^ 2 *
-              (((n : ℝ) * Fmax * M4 + cω) * ξ x + (8 * (n : ℝ) ^ 2 * M4 * M3 + cω) * S_bad) :=
-          mul_le_mul_of_nonneg_right hm_sum_le hper_q_nonneg
-        simp only [C_diff] at *
-        linarith
+        rw [hpenalty] at hkeep
+        unfold C_diff
+        linarith only [hfull, hkeep, hneg_lower]
       -- Decompose `S_bad` into the 4 blocks using Corollary 3.3:
       --   (0) `b < m-1, c < m-1`: `0` (Cor 3.3(1))
       --   (1) `m-1 ≤ b < Dm, m-1 ≤ c < Dm`: `≤ n^3 * √(∑ gξ^2)` (Cor 3.3(2))
@@ -1539,7 +1559,7 @@ theorem theorem_3_4_viscosity_inequality {M : Type*} [TopologicalSpace M] {n m :
   theorem_3_4_viscosity_inequality_core hm1 hmn F.toPointwiseCurvatureCore α hcod hpsd hadm
     (F.local_bounds α hadm) (F.pde_deriv2 α hpde) homega hker
 
-/-- **Core Bryan–Ivaki–Scheuer Theorem 1.5** taking `PointwiseCurvatureCore` plus
+/-- **Core Bryan–Ivaki–Scheuer Theorem 1.6** taking `PointwiseCurvatureCore` plus
 tensor-specific `hlocal_bnds` and `hpde_d2`. -/
 theorem theorem_1_5_nonhomogeneous_crt_core {M : Type*} [TopologicalSpace M] [ConnectedSpace M] {n : ℕ}
     {RM : RiemannianManifold M n} {Γ : CurvatureCone n}
@@ -1619,7 +1639,7 @@ theorem theorem_1_5_nonhomogeneous_crt_core {M : Type*} [TopologicalSpace M] [Co
     (hind _ hle_x ⟨x, le_refl _⟩ y)
     (hind _ hle_y ⟨y, le_refl _⟩ x)
 
-/-- **Bryan–Ivaki–Scheuer Theorem 1.5 (Non-homogeneous Constant Rank Theorem)**:
+/-- **Bryan–Ivaki–Scheuer Theorem 1.6 (Non-homogeneous Constant Rank Theorem)**:
 Let `(M, g, ∇)` be a connected Riemannian manifold and `F` a `Φ`-inverse concave, strictly elliptic
 pointwise curvature function on `Γ × M`. Suppose `α` is a Codazzi, non-negative, `Γ`-admissible
 symmetric `2`-tensor satisfying `F(α, x) = 0` on `M` and the local lower bound on `ω_F(α)(∇_v α, v)`.

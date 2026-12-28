@@ -13,3 +13,6 @@ import CrtViscosity.Curvature.ElemSymmCurvature
 import CrtViscosity.CRT.IntrinsicCRT
 import CrtViscosity.Applications.SpaceformApps
 import CrtViscosity.Applications.HypersurfaceApps
+import CrtViscosity.CRT.SmoothCRT
+import CrtViscosity.Applications.SpaceformCRT
+import CrtViscosity.Applications.EuclideanAmbient

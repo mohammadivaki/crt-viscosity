@@ -18,8 +18,8 @@ formalization:
   tauceti_rev: "v4.37.0"
   mathlib_rev: "v4.37.0"
   library: "CrtViscosity"
-  library_modules: 16
-  source_lines: 19003
+  library_modules: 35
+  source_lines: 22019
   sorry_count: 0
   admit_count: 0
   custom_axioms: []
@@ -76,16 +76,29 @@ results:
       - "CrtViscosity.corollary_3_3_nabla_alpha_riemannian"
       - "CrtViscosity.corollary_3_3_nabla_alpha"
     file: "CrtViscosity/CRT/IntrinsicCRT.lean"
-  - paper_ref: "Theorem 3.4 (Viscosity differential inequality — intrinsic & core)"
+  - paper_ref: "Theorems 1.6 and 3.4 (local estimates)"
     declarations:
-      - "CrtViscosity.theorem_3_4_viscosity_inequality_riemannian"
-      - "CrtViscosity.theorem_3_4_viscosity_inequality"
-    file: "CrtViscosity/CRT/IntrinsicCRT.lean"
-  - paper_ref: "Theorem 1.5 (Non-homogeneous CRT — intrinsic & core)"
+      - "CrtViscosity.smooth_pointwise_local_bounds"
+    file: "CrtViscosity/CRT/SmoothLocal.lean"
+  - paper_ref: "Theorem 3.4 (differentiating the equation on p. 17)"
     declarations:
-      - "CrtViscosity.theorem_1_5_nonhomogeneous_crt_riemannian"
-      - "CrtViscosity.theorem_1_5_nonhomogeneous_crt"
-    file: "CrtViscosity/CRT/IntrinsicCRT.lean"
+      - "CrtViscosity.smooth_pointwise_pde_deriv2"
+    file: "CrtViscosity/CRT/SmoothPDE.lean"
+  - paper_ref: "Theorem 3.4 (viscosity inequality)"
+    declarations:
+      - "CrtViscosity.theorem_3_4_viscosity_inequality_smooth"
+      - "CrtViscosity.theorem_3_4_viscosity_inequality_smooth_local"
+    file: "CrtViscosity/CRT/SmoothCRT.lean"
+  - paper_ref: "Theorem 1.6 (nonhomogeneous constant rank theorem)"
+    declarations:
+      - "CrtViscosity.theorem_1_6_nonhomogeneous_crt_riemannian"
+      - "CrtViscosity.theorem_1_6_nonhomogeneous_crt_riemannian_local"
+    file: "CrtViscosity/CRT/SmoothCRT.lean"
+  - paper_ref: "Theorems 1.6 and 3.4 (coordinate proofs)"
+    declarations:
+      - "CrtViscosity.theorem_3_4_viscosity_inequality_core"
+      - "CrtViscosity.theorem_1_5_nonhomogeneous_crt_core"
+    file: "CrtViscosity/CRT/NonHomogeneousCRT.lean"
   - paper_ref: "Assumption 2.1 & Eq. (2.1) (Andrews inverse concavity)"
     declarations:
       - "CrtViscosity.HomogeneousCurvatureFn"
@@ -127,12 +140,18 @@ results:
       - "CrtViscosity.euclidean_weingarten"
       - "CrtViscosity.euclidean_exists_posDef_of_compact"
     file: "CrtViscosity/Applications/HypersurfaceApps.lean"
-  - paper_ref: "Theorem 2.5 (Spaceform & Euclidean hypersurfaces)"
+  - paper_ref: "Theorem 2.5 (principal-direction estimate and constant rank)"
     declarations:
-      - "CrtViscosity.theorem_2_5_spaceform_hypersurface_riemannian"
-      - "CrtViscosity.theorem_2_5_euclidean_hypersurface"
-      - "CrtViscosity.theorem_2_5_spaceform_hypersurface"
-    file: "CrtViscosity/Applications/HypersurfaceApps.lean"
+      - "CrtViscosity.Spaceform.constant_rank_of_heights"
+    file: "CrtViscosity/Applications/SpaceformEstimate.lean"
+  - paper_ref: "Theorem 2.5 (Euclidean space)"
+    declarations:
+      - "CrtViscosity.theorem_2_5_euclidean_ambient"
+    file: "CrtViscosity/Applications/EuclideanAmbient.lean"
+  - paper_ref: "Theorem 2.5 (sphere, hyperbolic space and de Sitter space)"
+    declarations:
+      - "CrtViscosity.theorem_2_5_quadric_hypersurface"
+    file: "CrtViscosity/Applications/SpaceformCRT.lean"
   - paper_ref: "Corollary 2.6 (Curvature measures type equations in R^{n+1})"
     declarations:
       - "CrtViscosity.corollary_2_6_curvature_measures_euclidean"
@@ -142,5 +161,5 @@ results:
 notes:
   - "Source text formalized: arXiv:2012.03867v2 (Dec 2020), published as Calc. Var. PDE 62 (2023), Art. 98."
   - "Built directly on genuine Mathlib + TauCeti smooth Riemannian manifolds, Levi-Civita connections, covariant derivatives, Riemann curvature tensors, smooth elementary symmetric functions sigma_k^{1/k} on Garding cones Gamma_k, RoundSphere n, HyperbolicSpace n, and codimension-1 hypersurfaces with proved Gauss/Codazzi/Weingarten equations."
-  - "Both [BIS6, p. 15] (principal-direction Hessian bound in Theorem 2.5 for Euclidean hypersurfaces) and elliptic-point existence on compact hypersurfaces in Corollary 2.6 are proved directly without axioms."
+  - "Theorem 2.5 uses the ambient Hessian condition with fixed support and normal. The principal-direction estimate is proved in all four models."
   - "Minor harmless prose typo noted in arXiv:2012.03867v2 (Theorem 3.4 proof): text states lambda_j - lambda_k >= lambda_j instead of 0 < lambda_j - lambda_k <= lambda_j; the displayed inequality -1/(lambda_j - lambda_k) <= -1/lambda_j is correct and formalized accordingly."
