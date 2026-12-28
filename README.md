@@ -14,7 +14,7 @@ Lean 4 (`v4.37.0`) formalization of *Constant rank theorems for curvature proble
 - **Copyright of the journal article** · © 2023 Paul Bryan, Mohammad N. Ivaki and Julian Scheuer.
 - **Source paper license** · The [journal article](https://link.springer.com/article/10.1007/s00526-023-02442-5) is available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The preprint carries the [arXiv distribution license](https://arxiv.org/licenses/nonexclusive-distrib/1.0/).
 - **Disclaimer of warranties** · [Section 5 of CC BY 4.0](https://creativecommons.org/licenses/by/4.0/legalcode.en#s5) applies to the material distributed under that license.
-- **Adaptation** · The Lean proofs and this guide were prepared with AI assistance. The [formalization notes](#formalization-notes) explain where the Lean statements or proofs differ from the source.
+- **Adaptation** · The Lean proofs and this guide were prepared with AI assistance. The [formalization notes](#formalization-notes) record a correction on p. 17 of the preprint.
 - **Formalization license** · The repository specifies no separate license for the Lean code.
 
 ## Architecture
@@ -37,6 +37,10 @@ Lean 4 (`v4.37.0`) formalization of *Constant rank theorems for curvature proble
 - [Theorem 1.2](CrtViscosity/CRT/IntrinsicCRT.lean). The homogeneous constant rank and full rank theorems (`[CGM07, Thm. 1.4]`) for smooth inverse-concave $\Psi$ and Codazzi tensors $\alpha$. `theorem_1_2_homogeneous_crt_riemannian`, `theorem_1_2_full_rank_riemannian`.
 - [Theorem 1.6](CrtViscosity/CRT/SmoothCRT.lean). The nonhomogeneous constant rank theorem for a smooth pointwise curvature function. `theorem_1_6_nonhomogeneous_crt_riemannian`.
 
+  We use the [matrix formulation](CrtViscosity/CRT/SmoothOperator.lean) of Definition 1.3. For $\Phi$ we use continuity of its squared norm and continuity of its components in the matrix variable at each fixed point. We prove [local uniform ellipticity and the coefficient bounds](CrtViscosity/CRT/SmoothLocal.lean) in an orthonormal frame. Differentiating $F(\alpha^\sharp,x)=0$ twice along a geodesic in a parallel frame yields the [identity on p. 17](CrtViscosity/CRT/SmoothPDE.lean). The lower bound on $\omega_F$ is an assumption of [Theorem 1.6](https://arxiv.org/pdf/2012.03867v2#page=5).
+
+  The manifold statements use smooth metrics, tensors and functions. The spherical results `theorem_1_1_guan_ma_sphere` and `theorem_2_2_lp_cm_sphere_full_rank` assume $s>0$ explicitly. On the compact round sphere the minimum of $s$ is a point of full rank.
+
 </details>
 
 <details>
@@ -47,7 +51,13 @@ Lean 4 (`v4.37.0`) formalization of *Constant rank theorems for curvature proble
 - [Theorem 2.4](CrtViscosity/Applications/SpaceformApps.lean). Constant rank and full rank for $\sum_{k=1}^\ell \psi_k\sigma_k(\nabla^2 s+s g)=\phi$ on `RoundSphere n`. `theorem_2_4_nonhomogeneous_sphere`, `theorem_2_4_nonhomogeneous_sphere_full_rank`.
 - [Hypersurface identities](CrtViscosity/Applications/HypersurfaceApps.lean). Gauss and Codazzi equations, the Euclidean Weingarten formula, the Hessians of the coordinate functions and half the squared distance, and an elliptic point at a maximum of the radius on a compact hypersurface. `isLeviCivitaCodazzi_scalarSFF`, `riemannCurvatureTensor_eq_gauss`, `euclidean_coord_hessian`, `euclidean_weingarten`, `euclidean_exists_posDef_of_compact`.
 - Theorem 2.5. Constant rank of the second fundamental form for $\Psi(h)=f(x,s,\nu)$ in [Euclidean space](CrtViscosity/Applications/EuclideanAmbient.lean) and in [the spherical, hyperbolic and de Sitter models](CrtViscosity/Applications/SpaceformCRT.lean). `theorem_2_5_euclidean_ambient`, `theorem_2_5_quadric_hypersurface`.
+
+  In $\bar D^2_{xx} f^{-1}$ we hold $s$ and $\nu$ fixed. We prove the [estimate used on p. 11](CrtViscosity/Applications/SpaceformEstimate.lean) by differentiating $f(x,s(x),\nu(x))^{-1}$ along a geodesic. By the Weingarten and Codazzi equations, the additional terms are bounded in absolute value by $C(\kappa_m+|\nabla h_{mm}|)$. We then use the [Gauss equation](CrtViscosity/Applications/HypersurfaceApps.lean).
+
+  We use a smooth ambient representative of $f$ near each $(x,s,\nu)$. In Euclidean space $s=\langle x,\nu\rangle$. On the [unit quadrics](CrtViscosity/Applications/QuadricHeight.lean), $s$ is a fixed linear functional of the dual point.
 - [Corollary 2.6](CrtViscosity/Applications/HypersurfaceApps.lean). Strict convexity of compact hypersurfaces enclosing the origin in $\mathbb{R}^{n+1}$ for equations of curvature measure type. `corollary_2_6_curvature_measures_euclidean`.
+
+  Maximizing $|x|^2/2$ yields an elliptic point.
 
 </details>
 
@@ -60,6 +70,8 @@ Lean 4 (`v4.37.0`) formalization of *Constant rank theorems for curvature proble
 - [Lemma 3.1, Lemma 3.2 and Corollary 3.3](CrtViscosity/Geometry/SubtraceViscosity.lean). The coordinate proofs for $\lambda_1$ and $G_m$ use interchanges and rotations through $45^\circ$ (`[BCD17, Lem. 5]`). `lemma_3_1_bcd`, `lemma_3_2_subtrace_viscosity`, `corollary_3_3_nabla_alpha`.
 - [Lemma 3.2 and Corollary 3.3](CrtViscosity/CRT/IntrinsicCRT.lean). Intrinsic viscosity derivatives of $G_m$ and the vanishing of $\nabla\alpha$ on $\ker\alpha$. `lemma_3_2_subtrace_viscosity_riemannian`, `corollary_3_3_nabla_alpha_riemannian`.
 - [Theorem 3.4](CrtViscosity/CRT/SmoothCRT.lean). The viscosity inequality for $G_m(\alpha)$ on relatively compact subsets. `theorem_3_4_viscosity_inequality_smooth`.
+
+  As on pp. 16–18, we [sum the subtrace inequalities](CrtViscosity/CRT/NonHomogeneousCRT.lean) for $1\leq q\leq m$ before applying Young’s inequality.
 - [Theorems 3.4 and 1.6 in coordinates](CrtViscosity/CRT/NonHomogeneousCRT.lean). The subtrace inequalities, Young’s inequality and induction on the dimension of the kernel. `theorem_3_4_viscosity_inequality_core`, `theorem_1_5_nonhomogeneous_crt_core`.
 
 </details>
@@ -75,19 +87,7 @@ Lean 4 (`v4.37.0`) formalization of *Constant rank theorems for curvature proble
 
 ## Formalization Notes
 
-### 1. Theorem 1.6
-
-We use the [matrix formulation](CrtViscosity/CRT/SmoothOperator.lean) of Definition 1.3. For $\Phi$ we use continuity of its squared norm and continuity of its components in the matrix variable at each fixed point. We prove [local uniform ellipticity and the coefficient bounds](CrtViscosity/CRT/SmoothLocal.lean) in an orthonormal frame. Differentiating $F(\alpha^\sharp,x)=0$ twice along a geodesic in a parallel frame yields the [identity on p. 17](CrtViscosity/CRT/SmoothPDE.lean). The lower bound on $\omega_F$ is an assumption of [Theorem 1.6](https://arxiv.org/pdf/2012.03867v2#page=5).
-
-The manifold statements use smooth metrics, tensors and functions. The spherical results `theorem_1_1_guan_ma_sphere` and `theorem_2_2_lp_cm_sphere_full_rank` assume $s>0$ explicitly. On the compact round sphere the minimum of $s$ is a point of full rank.
-
-### 2. Theorem 2.5 and Corollary 2.6
-
-In $\bar D^2_{xx} f^{-1}$ we hold $s$ and $\nu$ fixed. We prove the [estimate used on p. 11](CrtViscosity/Applications/SpaceformEstimate.lean) by differentiating $f(x,s(x),\nu(x))^{-1}$ along a geodesic. By the Weingarten and Codazzi equations, the additional terms are bounded in absolute value by $C(\kappa_m+|\nabla h_{mm}|)$. We then use the [Gauss equation](CrtViscosity/Applications/HypersurfaceApps.lean).
-
-We use a smooth ambient representative of $f$ near each $(x,s,\nu)$. In Euclidean space $s=\langle x,\nu\rangle$. On the [unit quadrics](CrtViscosity/Applications/QuadricHeight.lean), $s$ is a fixed linear functional of the dual point. For Corollary 2.6, maximizing $|x|^2/2$ yields an elliptic point.
-
-### 3. The eigenvalue difference in Theorem 3.4
+### 1. The eigenvalue difference in Theorem 3.4
 
 The proof on [p. 17 of arXiv v2](https://arxiv.org/pdf/2012.03867v2#page=17) states $\lambda_j-\lambda_k\geq\lambda_j$ in the sentence following the long estimate. Since $\lambda_j>\lambda_k\geq 0$, the correct comparison is
 
@@ -99,7 +99,7 @@ $$
 -\frac{1}{\lambda_j-\lambda_k}\leq-\frac{1}{\lambda_j}.
 $$
 
-The displayed estimate in the paper has the correct sign. As on pp. 16–18, we [sum the subtrace inequalities](CrtViscosity/CRT/NonHomogeneousCRT.lean) for $1\leq q\leq m$ before applying Young’s inequality.
+The displayed estimate in the paper has the correct sign.
 
 ## Build and Verification
 
