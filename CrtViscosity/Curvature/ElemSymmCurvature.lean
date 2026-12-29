@@ -84,7 +84,7 @@ lemma esymmFin_pos {n : ℕ} {k : ℕ} (hk : k ≤ n) {x : Fin n → ℝ} (hx : 
 
 lemma esymmSet_nonneg {n : ℕ} (s : Finset (Fin n)) (k : ℕ) {x : Fin n → ℝ}
     (hx : ∀ i ∈ s, 0 ≤ x i) : 0 ≤ esymmSet s k x :=
-  Finset.sum_nonneg fun t ht =>
+  Finset.sum_nonneg fun _ ht =>
     Finset.prod_nonneg fun i hi => hx i ((Finset.mem_powersetCard.mp ht).1 hi)
 
 lemma esymmFin_comp_perm {n : ℕ} (k : ℕ) (x : Fin n → ℝ) (σ : Equiv.Perm (Fin n)) :
@@ -1333,7 +1333,7 @@ private lemma hasDeriv_and_deriv2_elemSymmMatrix_diag {n k : ℕ} (hk1 : 1 ≤ k
             intro r
             refine Finset.sum_eq_zero fun i _ => Finset.sum_eq_zero fun j hj => ?_
             exact ((Finset.mem_erase.mp hj).1 (Subsingleton.elim j i)).elim
-          simp [hempty]
+          simp
         · -- `n = n' + 2`: drop `r = n' + 1` and `r = n' + 2` on LHS, and `m = 0, 1` on RHS!
           rw [Finset.sum_range_succ, hvan (n' + 2) (by omega), mul_zero, add_zero,
             Finset.sum_range_succ, hvan (n' + 1) (by omega), mul_zero, add_zero]

@@ -133,12 +133,14 @@ theorem abs_entry_le_one_of_orth {n : ℕ} {Q : Matrix (Fin n) (Fin n) ℝ} (hQ 
   have h1 : |Q p a| ^ 2 ≤ 1 ^ 2 := by simpa [sq_abs] using hterm
   nlinarith [abs_nonneg (Q p a)]
 
+set_option linter.unusedVariables.analyzeTactics true in
 /-- Entry bound on a rotated `(0,3)` tensor: if `|T p q r| ≤ M` and `Q` is orthogonal,
 then `|rotTensor3 Q T a b c| ≤ n^3 * M`. -/
 theorem abs_rotTensor3_le {n : ℕ} {Q : Matrix (Fin n) (Fin n) ℝ} (hQ : Qᵀ * Q = 1)
     {T : Fin n → Fin n → Fin n → ℝ} {M : ℝ} (hM : 0 ≤ M)
     (hT : ∀ p q r, |T p q r| ≤ M) (a b c : Fin n) :
     |rotTensor3 Q T a b c| ≤ (n : ℝ) ^ 3 * M := by
+  clear hM
   unfold rotTensor3
   calc
     |∑ p, ∑ q, ∑ r, Q p a * Q q b * Q r c * T p q r|
@@ -161,12 +163,14 @@ theorem abs_rotTensor3_le {n : ℕ} {Q : Matrix (Fin n) (Fin n) ℝ} (hQ : Qᵀ 
     _ = (n : ℝ) ^ 3 * M := by
           simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]; ring
 
+set_option linter.unusedVariables.analyzeTactics true in
 /-- Entry bound on a rotated `(0,4)` tensor: if `|T p q r s| ≤ M` and `Q` is orthogonal,
 then `|rotTensor4 Q T a b c d| ≤ n^4 * M`. -/
 theorem abs_rotTensor4_le {n : ℕ} {Q : Matrix (Fin n) (Fin n) ℝ} (hQ : Qᵀ * Q = 1)
     {T : Fin n → Fin n → Fin n → Fin n → ℝ} {M : ℝ} (hM : 0 ≤ M)
     (hT : ∀ p q r s, |T p q r s| ≤ M) (a b c d : Fin n) :
     |rotTensor4 Q T a b c d| ≤ (n : ℝ) ^ 4 * M := by
+  clear hM
   unfold rotTensor4
   calc
     |∑ p, ∑ q, ∑ r, ∑ s, Q p a * Q q b * Q r c * Q s d * T p q r s|
@@ -193,6 +197,7 @@ theorem abs_rotTensor4_le {n : ℕ} {Q : Matrix (Fin n) (Fin n) ℝ} (hQ : Qᵀ 
     _ = (n : ℝ) ^ 4 * M := by
           simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]; ring
 
+set_option linter.unusedVariables.analyzeTactics true in
 /-- Diagonal elliptic bounds in any orthogonal frame `Q`:
 if `lamF * ∑ v_i^2 ≤ ∑ A_{ij} v_i v_j` and `|A_{ij}| ≤ LamF`, then `lamF ≤ (rotMat Q A) i i ≤ n^2 * LamF`. -/
 theorem rotMat_diag_bounds {n : ℕ} {Q A : Matrix (Fin n) (Fin n) ℝ}
@@ -200,6 +205,7 @@ theorem rotMat_diag_bounds {n : ℕ} {Q A : Matrix (Fin n) (Fin n) ℝ}
     (hell : ∀ v : Fin n → ℝ, lamF * (∑ p, (v p) ^ 2) ≤ ∑ p, ∑ q, A p q * v p * v q)
     (hbnd : ∀ p q, |A p q| ≤ LamF) (i : Fin n) :
     lamF ≤ rotMat Q A i i ∧ rotMat Q A i i ≤ (n : ℝ) ^ 2 * LamF := by
+  clear hLamF
   rw [rotMat_apply]
   constructor
   · have hcol : ∑ p : Fin n, (Q p i) ^ 2 = 1 := by
@@ -530,7 +536,7 @@ theorem theorem_3_4_viscosity_inequality_core {M : Type*} [TopologicalSpace M] {
     rw [hsplit, Finset.sum_insert (by simp)]
     have hrest : ∑ j ∈ Finset.univ.filter (fun r : Fin n => r.val < m - 1), lam j = 0 :=
       Finset.sum_eq_zero fun j hj => hlam_zero_lt j (Finset.mem_filter.mp hj).2
-    simpa [lam, hrest]
+    simp [lam, hrest]
   have hξ_nn : 0 ≤ ξ x := by rw [hξ_val]; exact hlam_nn _
   -- Shorthand notation in frame `Q` at `x`.
   let F1 : Matrix (Fin n) (Fin n) ℝ := rotMat Q (F.dA (α.val x) x)
@@ -626,13 +632,13 @@ theorem theorem_3_4_viscosity_inequality_core {M : Type*} [TopologicalSpace M] {
         rw [hdiag]
         rw [Finset.sum_eq_single i]
         · simp
-        · intro p _ hp; simp [Matrix.diagonal_apply, hp]
+        · intro p _ hp; simp [hp]
         · intro h; exact (h (Finset.mem_univ i)).elim
       have hsum2 : ∑ p : Fin n, RmQ p i i k * rotMat Q (α.val x) p k = RmQ k i i k * lam k := by
         rw [hdiag]
         rw [Finset.sum_eq_single k]
         · simp
-        · intro p _ hp; simp [Matrix.diagonal_apply, hp]
+        · intro p _ hp; simp [hp]
         · intro h; exact (h (Finset.mem_univ k)).elim
       change α2 i i k k = α2 k k i i + (∑ p, RmQ p k i k * rotMat Q (α.val x) p i) +
         (∑ p, RmQ p i i k * rotMat Q (α.val x) p k) at hc
@@ -687,7 +693,7 @@ theorem theorem_3_4_viscosity_inequality_core {M : Type*} [TopologicalSpace M] {
     have hη_sym : ∀ a b, η a b = η b a := fun a b => by
       simp only [η]
       by_cases h1 : Dm ≤ a.val ∧ Dm ≤ b.val
-      · simp [h1, h1.1, h1.2, hα1_sym12]
+      · simp [h1, hα1_sym12]
       · have h2 : ¬ (Dm ≤ b.val ∧ Dm ≤ a.val) := fun ⟨hb, ha⟩ => h1 ⟨ha, hb⟩
         simp [h1, h2]
     -- Helper: any single entry `|α1 b c a|` with `b < Dm, c < Dm` is `≤ S_bad`!
@@ -866,7 +872,7 @@ theorem theorem_3_4_viscosity_inequality_core {M : Type*} [TopologicalSpace M] {
       · rw [hdiag]
         rw [Finset.sum_eq_single i]
         · simp [F1, RmQ]
-        · intro p _ hp; simp [Matrix.diagonal_apply, hp]
+        · intro p _ hp; simp [hp]
         · intro h; exact (h (Finset.mem_univ i)).elim
       · intro j _ hj
         refine Finset.sum_eq_zero fun p _ => ?_

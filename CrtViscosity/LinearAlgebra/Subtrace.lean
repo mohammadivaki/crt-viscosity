@@ -61,7 +61,7 @@ theorem sortedEig_diagonal {lam : Fin n → ℝ} (hlam : Monotone lam)
     rw [hD.roots_charpoly_eq_eigenvalues]
     simp only [sortedEig, RCLike.ofReal_real_eq_id, Function.id_comp]
     have hperm : Multiset.map (sortedPerm hD) Finset.univ.val = Finset.univ.val := by
-      simpa using Finset.map_univ_equiv (sortedPerm hD)
+      simp
     rw [← Multiset.map_map, hperm]
   have hmult : Multiset.map (sortedEig hD) Finset.univ.val = Multiset.map lam Finset.univ.val :=
     hroots2.symm.trans hroots1
@@ -631,7 +631,7 @@ theorem finrank_ker_eq_card_zero_eigs {A : Matrix (Fin n) (Fin n) ℝ} (hA : A.I
         simp only [inner_zero_right, inner_sum, inner_smul_right] at hi
         rw [Finset.sum_eq_single i] at hi
         · have hn : ⟪e i, e i⟫ = 1 := by
-            simpa [real_inner_self_eq_norm_sq] using congrArg (· ^ 2) (e.orthonormal.1 i)
+            simp
           simpa [hn] using hi
         · intro j _ hji
           rw [e.orthonormal.2 hji.symm, mul_zero]

@@ -45,7 +45,7 @@ noncomputable def euclideanChart (n : ℕ) (x₀ : EuclideanSpace ℝ (Fin n)) :
         refine Finset.sum_congr rfl fun i _ => ?_
         rw [Finset.sum_eq_single i]
         · simp
-        · intro p _ hpi; simp [Matrix.one_apply, hpi]
+        · intro p _ hpi; simp [hpi]
         · intro hi; exact (hi (Finset.mem_univ i)).elim
       rw [hsum, one_pow, one_mul, EuclideanSpace.norm_sq_eq]
       refine le_of_eq (Finset.sum_congr rfl fun i _ => ?_)
@@ -102,7 +102,7 @@ noncomputable def euclideanRiemannianManifold (n : ℕ) :
     simp only [Matrix.transpose_apply, Matrix.of_apply]
     ring
   isSmoothFun_zero := fun _ => contDiffAt_const
-  grad_zero := fun x i => by simp [fderiv_const]
+  grad_zero := fun x i => by simp
   hess_zero := fun x i j => by
     simp only [Matrix.of_apply]
     have hf : (fderiv ℝ (fun _ : EuclideanSpace ℝ (Fin n) => (0 : ℝ))) = 0 := by

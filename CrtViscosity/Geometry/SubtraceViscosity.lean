@@ -44,10 +44,12 @@ structure SmoothSymTensor {M : Type*} [TopologicalSpace M] {n : ℕ}
           (rotVec Q (RM.grad ξ x₀) i)
           (rotMat Q (RM.hess ξ x₀) i i))
 
+set_option linter.unusedVariables.analyzeTactics true in
 /-- Frobenius norm squared `∑ a b, (A a b)^2` is invariant under orthogonal conjugation `rotMat Q`. -/
 theorem frob_sq_rotMat {n : ℕ} {Q A : Matrix (Fin n) (Fin n) ℝ}
     (hQ : Qᵀ * Q = 1) (hQ' : Q * Qᵀ = 1) (hA : A.IsHermitian) :
     ∑ a : Fin n, ∑ b : Fin n, (rotMat Q A a b) ^ 2 = ∑ a : Fin n, ∑ b : Fin n, (A a b) ^ 2 := by
+  clear hQ
   have htr : ∀ B : Matrix (Fin n) (Fin n) ℝ, B.IsHermitian →
       ∑ a : Fin n, ∑ b : Fin n, (B a b) ^ 2 = (B * B).trace := fun B hB => by
     rw [Matrix.IsHermitian, Matrix.conjTranspose_eq_transpose_of_trivial] at hB
@@ -336,7 +338,7 @@ theorem swapMat_mul_self {n : ℕ} (a b : Fin n) : swapMat a b * swapMat a b = 1
   ext r c
   simp only [Matrix.mul_apply, swapMat, Matrix.of_apply, Matrix.one_apply]
   rw [Finset.sum_eq_single (Equiv.swap a b r)]
-  · simp [Equiv.swap_apply_self, eq_comm]
+  · simp [Equiv.swap_apply_self]
   · intro x _ hx
     have : r ≠ Equiv.swap a b x := by
       intro h; apply hx; rw [h, Equiv.swap_apply_self]
@@ -370,7 +372,7 @@ theorem givens45Mat_transpose_mul {n : ℕ} {a b : Fin n} (hab : a ≠ b) :
     by_cases hj_a : j = a
     · subst j
       rw [Finset.sum_eq_add a b hab]
-      · simp [hab, hab.symm, hs2]; norm_num
+      · simp [hab.symm, hs2]; norm_num
       · intro r _ ⟨hra, hrb⟩; simp [hra, hrb]
       · intro h; exact (h (Finset.mem_univ _)).elim
       · intro h; exact (h (Finset.mem_univ _)).elim
@@ -384,9 +386,9 @@ theorem givens45Mat_transpose_mul {n : ℕ} {a b : Fin n} (hab : a ≠ b) :
       · simp only [Ne.symm hj_a, ↓reduceIte]
         refine Finset.sum_eq_zero fun r _ => ?_
         by_cases hra : r = a
-        · subst r; simp [hab, hj_a, hj_b, Ne.symm hj_a, Ne.symm hj_b]
+        · subst r; simp [hab, hj_a, hj_b, Ne.symm hj_a]
         · by_cases hrb : r = b
-          · subst r; simp [hab.symm, hj_a, hj_b, Ne.symm hj_a, Ne.symm hj_b]
+          · subst r; simp [hab.symm, hj_a, hj_b, Ne.symm hj_b]
           · simp [hra, hrb]
   · by_cases hi_b : i = b
     · subst i
@@ -407,9 +409,9 @@ theorem givens45Mat_transpose_mul {n : ℕ} {a b : Fin n} (hab : a ≠ b) :
         · simp only [Ne.symm hj_b, ↓reduceIte]
           refine Finset.sum_eq_zero fun r _ => ?_
           by_cases hra : r = a
-          · subst r; simp [hab, hj_a, hj_b, Ne.symm hj_a, Ne.symm hj_b]
+          · subst r; simp [hab, hj_a, hj_b, Ne.symm hj_a]
           · by_cases hrb : r = b
-            · subst r; simp [hab.symm, hj_a, hj_b, Ne.symm hj_a, Ne.symm hj_b]
+            · subst r; simp [hab.symm, hj_a, hj_b, Ne.symm hj_b]
             · simp [hra, hrb]
     · rw [Finset.sum_eq_single i]
       · by_cases hij : i = j
@@ -475,7 +477,7 @@ theorem rotMat_givens45Mat_diagonal {n : ℕ} (lam : Fin n → ℝ) {a b : Fin n
     by_cases hj_a : j = a
     · subst j
       rw [Finset.sum_eq_add a b hab]
-      · simp [hab, hab.symm, hlam, hs2]; ring
+      · simp [hab.symm, hlam, hs2]; ring
       · intro p _ ⟨hpa, hpb⟩; simp [hpa, hpb]
       · intro h; exact (h (Finset.mem_univ _)).elim
       · intro h; exact (h (Finset.mem_univ _)).elim
@@ -489,9 +491,9 @@ theorem rotMat_givens45Mat_diagonal {n : ℕ} (lam : Fin n → ℝ) {a b : Fin n
       · simp only [Ne.symm hj_a, ↓reduceIte]
         refine Finset.sum_eq_zero fun p _ => ?_
         by_cases hpa : p = a
-        · subst p; simp [hab, hj_a, hj_b, Ne.symm hj_a, Ne.symm hj_b]
+        · subst p; simp [hab, hj_a, hj_b, Ne.symm hj_a]
         · by_cases hpb : p = b
-          · subst p; simp [hab.symm, hj_a, hj_b, Ne.symm hj_a, Ne.symm hj_b]
+          · subst p; simp [hab.symm, hj_a, hj_b, Ne.symm hj_b]
           · simp [hpa, hpb]
   · by_cases hi_b : i = b
     · subst i
@@ -512,9 +514,9 @@ theorem rotMat_givens45Mat_diagonal {n : ℕ} (lam : Fin n → ℝ) {a b : Fin n
         · simp only [Ne.symm hj_b, ↓reduceIte]
           refine Finset.sum_eq_zero fun p _ => ?_
           by_cases hpa : p = a
-          · subst p; simp [hab, hj_a, hj_b, Ne.symm hj_a, Ne.symm hj_b]
+          · subst p; simp [hab, hj_a, hj_b, Ne.symm hj_a]
           · by_cases hpb : p = b
-            · subst p; simp [hab.symm, hj_a, hj_b, Ne.symm hj_a, Ne.symm hj_b]
+            · subst p; simp [hab.symm, hj_a, hj_b, Ne.symm hj_b]
             · simp [hpa, hpb]
     · rw [Finset.sum_eq_single i]
       · by_cases hij : i = j
@@ -528,6 +530,7 @@ theorem rotMat_givens45Mat_diagonal {n : ℕ} (lam : Fin n → ℝ) {a b : Fin n
           · simp [hpa, hpb, hpi]
       · intro h; exact (h (Finset.mem_univ _)).elim
 
+set_option linter.unusedVariables.analyzeTactics true in
 /-- Polarization of a symmetric bilinear form using `swapMat` and `givens45Mat`:
 if `B` is symmetric (`B k l = B l k`) and for every orthogonal matrix `U` preserving
 the `(m-1)`-eigenspace block `[lo, hi)` (where `lo ≤ m-1 < hi`), the diagonal trace
@@ -541,6 +544,7 @@ theorem block_scalar_of_swap_and_givens {n : ℕ}
       (1 / 2 : ℝ) * (B k k + 2 * B k l + B l l) = c) :
     ∀ k l : Fin n, lo ≤ k.val → k.val < hi → lo ≤ l.val → l.val < hi →
       B k l = if k = l then c else 0 := by
+  clear hBsym hlo_le hhi_n
   intro k l hk1 hk2 hl1 hl2
   by_cases hkl : k = l
   · subst hkl; simp [hdiag k hk1 hk2]
@@ -708,9 +712,11 @@ theorem subtrace_deriv1_rot_eq {M : Type*} [TopologicalSpace M] {n m : ℕ}
 theorem swapMat_apply_col {n : ℕ} (p k s : Fin n) (r : Fin n) :
     swapMat p k r s = if r = Equiv.swap p k s then 1 else 0 := rfl
 
+set_option linter.unusedVariables.analyzeTactics true in
 /-- Column evaluation helper for `givens45Mat k l * swapMat p k`. -/
 theorem givens45_mul_swap_apply {n : ℕ} {k l p : Fin n} (hkl : k ≠ l) (r s : Fin n) :
     (givens45Mat k l * swapMat p k) r s = givens45Mat k l r (Equiv.swap p k s) := by
+  clear hkl
   simp only [Matrix.mul_apply, swapMat, Matrix.of_apply]
   rw [Finset.sum_eq_single (Equiv.swap p k s)]
   · simp

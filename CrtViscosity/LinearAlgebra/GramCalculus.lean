@@ -74,7 +74,7 @@ theorem HasPeano2At.of_hasDerivAt_eq {f f' : ℝ → ℝ} {f1 f2 : ℝ}
     convert hft.sub hpoly using 1
     ring
   by_cases hs0 : s = 0
-  · subst hs0; simp [g]
+  · subst hs0; simp
   have hsub : Set.Icc (min 0 s) (max 0 s) ⊆ Metric.ball (0 : ℝ) δ := by
     intro t ht
     rw [Metric.mem_ball, Real.dist_eq, sub_zero]
@@ -355,8 +355,8 @@ theorem subtrace_viscosity_1d {n m : ℕ} (hm1 : 1 ≤ m) (hmn : m ≤ n)
     intro s
     ext k l
     simp only [G, V, Matrix.of_apply, Matrix.add_apply, Matrix.one_apply, Matrix.smul_apply,
-      smul_eq_mul, EuclideanSpace.inner_eq_star_dotProduct, star_trivial, dotProduct, w,
-      PiLp.toLp_apply]
+      smul_eq_mul, EuclideanSpace.inner_eq_star_dotProduct, star_trivial,
+      dotProduct, w]
     have hcross1 : ∑ r : Fin n, (if r = embed k then (1 : ℝ) else 0) * (s * v l r) = 0 := by
       simp [hv_zero l (embed k) (by simp [embed]; omega)]
     have hcross2 : ∑ r : Fin n, (s * v k r) * (if r = embed l then (1 : ℝ) else 0) = 0 := by

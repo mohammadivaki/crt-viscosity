@@ -1821,7 +1821,7 @@ theorem theorem_2_5_spaceform_hypersurface {M : Type*} [TopologicalSpace M] [Con
         refine Finset.sum_congr rfl fun a _ => ?_
         rw [Finset.sum_eq_single a]
         · simp
-        · intro b _ hb; simp [Matrix.diagonal_apply, hb.symm]
+        · intro b _ hb; simp [hb.symm]
         · intro ha; exact (ha (Finset.mem_univ a)).elim
       have hsingle : (κ i) ^ 2 ≤ ∑ a : Fin n, (κ a) ^ 2 :=
         Finset.single_le_sum (fun a _ => sq_nonneg (κ a)) (Finset.mem_univ i)

@@ -32,15 +32,15 @@ theorem inner_stdBasis_left {n : ℕ} (v : EuclideanSpace ℝ (Fin n)) (i : Fin 
 theorem inner_stdBasis_stdBasis {n : ℕ} (i j : Fin n) :
     ⟪stdBasis i, stdBasis j⟫ = if i = j then 1 else 0 := by
   rw [inner_stdBasis_left]
-  simp [stdBasis, EuclideanSpace.single, PiLp.single_apply, eq_comm]
+  simp [stdBasis, EuclideanSpace.single, PiLp.single_apply]
 
 /-- Continuous bilinear inner product map with exact type `E →L[ℝ] E →L[ℝ] ℝ`. -/
 noncomputable def innerBilinCLM (n : ℕ) :
     EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ :=
   ContinuousLinearMap.mk
     ⟨⟨fun v => innerSL ℝ v,
-      fun x y => by ext z; simp [inner_add_left]⟩,
-      fun c x => by ext z; simp [inner_smul_left]⟩
+      fun x y => by ext z; simp⟩,
+      fun c x => by ext z; simp⟩
     (innerSL ℝ).continuous
 
 theorem innerBilinCLM_apply {n : ℕ} (v w : EuclideanSpace ℝ (Fin n)) :
@@ -277,7 +277,7 @@ theorem viscosity_smp_euclidean {n : ℕ}
       simpa [Set.inter_def, Set.mem_preimage, Set.mem_singleton_iff] using h1
     convert hZ_closed_on using 1
     ext x
-    simp only [Z₀, Z, Set.mem_inter_iff, Set.mem_setOf_eq]
+    simp only [Z₀, Z, Set.mem_inter_iff, Set.mem_ofPred_eq]
     constructor
     · rintro ⟨hx1, _, hx2⟩; exact ⟨hx1, hx2⟩
     · rintro ⟨hx1, hx2⟩; exact ⟨hx1, hball_y hx1, hx2⟩

@@ -19,7 +19,7 @@ formalization:
   mathlib_rev: "v4.37.0"
   library: "CrtViscosity"
   library_modules: 35
-  source_lines: 21915
+  source_lines: 21941
   sorry_count: 0
   admit_count: 0
   custom_axioms: []

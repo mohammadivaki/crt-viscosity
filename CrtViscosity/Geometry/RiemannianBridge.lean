@@ -72,17 +72,17 @@ attribute [local instance] homFibreTopology bilinearFibreTopology
 
 section BasisHelpers
 
-variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] {n : ℕ}
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
 
 /-- Coordinate basis vector `stdBasis p` in `EuclideanSpace ℝ (Fin n)` equals
 `EuclideanSpace.basisFun (Fin n) ℝ p`. -/
-lemma stdBasis_eq_basisFun (p : Fin n) :
+lemma stdBasis_eq_basisFun {n : ℕ} (p : Fin n) :
     stdBasis p = EuclideanSpace.basisFun (Fin n) ℝ p := by
   ext q
   simp [stdBasis, EuclideanSpace.single, PiLp.single_apply, EuclideanSpace.basisFun_apply]
 
 /-- Linear expansion of any `v : EuclideanSpace ℝ (Fin n)` in `stdBasis`. -/
-lemma euclidean_eq_sum_stdBasis (v : EuclideanSpace ℝ (Fin n)) :
+lemma euclidean_eq_sum_stdBasis {n : ℕ} (v : EuclideanSpace ℝ (Fin n)) :
     v = ∑ p : Fin n, v p • stdBasis p := by
   ext q
   have hsum : (∑ p : Fin n, v p • stdBasis p) q = ∑ p : Fin n, v p * (stdBasis p) q := by
@@ -94,17 +94,18 @@ lemma euclidean_eq_sum_stdBasis (v : EuclideanSpace ℝ (Fin n)) :
       | @insert a s ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha]; simp [ih]
     exact hS Finset.univ
   rw [hsum, Finset.sum_eq_single q]
-  · simp [stdBasis, EuclideanSpace.single, PiLp.single_apply]
-  · intro p _ hpq; simp [stdBasis, EuclideanSpace.single, PiLp.single_apply, Pi.single_apply, hpq.symm]
+  · simp [stdBasis, EuclideanSpace.single]
+  · intro p _ hpq; simp [stdBasis, EuclideanSpace.single, hpq.symm]
   · intro hq; exact (hq (Finset.mem_univ q)).elim
 
 /-- Orthogonal transition matrix `Q` between two orthonormal bases `b₁` and `b₂` of `V`:
 `Q p a = ⟪b₁ p, b₂ a⟫_ℝ`. -/
-def basisTransitionMat (b₁ b₂ : OrthonormalBasis (Fin n) ℝ V) :
+def basisTransitionMat {n : ℕ} (b₁ b₂ : OrthonormalBasis (Fin n) ℝ V) :
     Matrix (Fin n) (Fin n) ℝ :=
   Matrix.of fun p a => ⟪b₁ p, b₂ a⟫_ℝ
 
-lemma basisTransitionMat_transpose_mul (b₁ b₂ : OrthonormalBasis (Fin n) ℝ V) :
+lemma basisTransitionMat_transpose_mul [FiniteDimensional ℝ V] {n : ℕ}
+    (b₁ b₂ : OrthonormalBasis (Fin n) ℝ V) :
     (basisTransitionMat b₁ b₂)ᵀ * basisTransitionMat b₁ b₂ = 1 := by
   ext a b
   simp only [Matrix.mul_apply, Matrix.transpose_apply, basisTransitionMat, Matrix.of_apply,
@@ -115,15 +116,18 @@ lemma basisTransitionMat_transpose_mul (b₁ b₂ : OrthonormalBasis (Fin n) ℝ
     refine Finset.sum_congr rfl fun p _ => by rw [real_inner_comm (b₂ a) (b₁ p)]
   rw [hcomm, orthonormal_iff_ite.mp b₂.orthonormal a b]
 
-lemma basisTransitionMat_mul_transpose (b₁ b₂ : OrthonormalBasis (Fin n) ℝ V) :
+lemma basisTransitionMat_mul_transpose [FiniteDimensional ℝ V] {n : ℕ}
+    (b₁ b₂ : OrthonormalBasis (Fin n) ℝ V) :
     basisTransitionMat b₁ b₂ * (basisTransitionMat b₁ b₂)ᵀ = 1 :=
   mul_eq_one_comm.mp (basisTransitionMat_transpose_mul b₁ b₂)
 
-lemma sum_basisTransitionMat_smul (b₁ b₂ : OrthonormalBasis (Fin n) ℝ V) (a : Fin n) :
+lemma sum_basisTransitionMat_smul [FiniteDimensional ℝ V] {n : ℕ}
+    (b₁ b₂ : OrthonormalBasis (Fin n) ℝ V) (a : Fin n) :
     ∑ p : Fin n, basisTransitionMat b₁ b₂ p a • b₁ p = b₂ a := by
   simpa [basisTransitionMat] using b₁.sum_repr' (b₂ a)
 
-private lemma rotateBasis_inner_eq (b : OrthonormalBasis (Fin n) ℝ V)
+private lemma rotateBasis_inner_eq [FiniteDimensional ℝ V] {n : ℕ}
+    (b : OrthonormalBasis (Fin n) ℝ V)
     (Q : Matrix (Fin n) (Fin n) ℝ) (hQ : Qᵀ * Q = 1) (a c : Fin n) :
     ⟪∑ p : Fin n, Q p a • b p, ∑ q : Fin n, Q q c • b q⟫_ℝ = if a = c then 1 else 0 := by
   rw [sum_inner]
@@ -141,6 +145,8 @@ private lemma rotateBasis_inner_eq (b : OrthonormalBasis (Fin n) ℝ V)
   have h2 : ∑ p : Fin n, Q p a * Q p c = (Qᵀ * Q) a c := by
     simp [Matrix.mul_apply, Matrix.transpose_apply]
   rw [h2, hQ, Matrix.one_apply]
+
+variable [FiniteDimensional ℝ V] {n : ℕ}
 
 /-- Rotating an orthonormal basis `b` by any orthogonal matrix `Q` gives an orthonormal basis
 `rotateBasis b Q hQ`. -/
@@ -184,7 +190,13 @@ def tangentBasisAt (x : M) : OrthonormalBasis (Fin n) ℝ (TangentSpace I x) :=
     (finCongr ((TauCeti.finrank_tangentSpace (I := I) x).trans hn))
 
 /-- Chain rule for `mvfderiv` composed with a map between normed spaces. -/
-private lemma mvfderiv_comp_fderiv {F G : Type*}
+private lemma mvfderiv_comp_fderiv
+    {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+    {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℝ E H) [I.Boundaryless]
+    {M : Type*} [TopologicalSpace M] [T2Space M] [ChartedSpace H M] [IsManifold I ∞ M]
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+    {F G : Type*}
     [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
     {f : M → F} {g : F → G} {x : M}
     (hg : DifferentiableAt ℝ g (f x)) (hf : MDifferentiableAt I 𝓘(ℝ, F) f x) :
@@ -214,7 +226,7 @@ private lemma clm_sum_apply {V W : Type*} [NormedAddCommGroup V] [NormedSpace �
     (∑ i ∈ s, f i) x = ∑ i ∈ s, f i x := by
   classical
   induction s using Finset.induction_on with
-  | empty => simp [clm_zero_apply]
+  | empty => simp
   | @insert a s ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, clm_add_apply, ih]
 
 /-- Bilinear expansion of `B (∑ p, c p • u p) (∑ q, d q • v q)`. -/
@@ -307,8 +319,8 @@ def tauCetiLocalChart (x₀ : M) :
         simp only [φ_fun, ψ_fun]
         rw [hN.riemannianLog_riemannianExp ((he₀_ball y).2 hy),
           LinearIsometryEquiv.symm_apply_apply]
-      continuous_toFun := continuousOn_iff_continuous_restrict.mp hφ_cont |>.subtype_mk _
-      continuous_invFun := continuousOn_iff_continuous_restrict.mp hψ_cont |>.subtype_mk _ }
+      continuous_toFun := continuousOn_iff_continuous_domRestrict.mp hφ_cont |>.subtype_mk _
+      continuous_invFun := continuousOn_iff_continuous_domRestrict.mp hψ_cont |>.subtype_mk _ }
   -- Coordinate vector fields `coordVec p = normalCoordinateField (b₀ p)` on `U`.
   let coordVec : Fin n → Π z : M, TangentSpace I z :=
     fun p => normalCoordinateField I M x₀ (Metric.ball 0 R) (b₀ p)

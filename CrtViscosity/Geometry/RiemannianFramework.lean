@@ -587,9 +587,9 @@ theorem viscosity_smp_manifold {M : Type*} [TopologicalSpace M] [ConnectedSpace 
                   exact hS Finset.univ
                 rw [hsum_ev]
                 rw [Finset.sum_eq_single p]
-                · simp [w, stdBasis, EuclideanSpace.single, PiLp.single_apply]
+                · simp [w, stdBasis, EuclideanSpace.single]
                 · intro q _ hqp
-                  simp [stdBasis, EuclideanSpace.single, PiLp.single_apply, Pi.single_apply, hqp.symm]
+                  simp [stdBasis, EuclideanSpace.single, hqp.symm]
                 · intro hp; exact (hp (Finset.mem_univ p)).elim
               conv_lhs => rw [hw_eq]
               simp [map_sum, map_smul, sq]

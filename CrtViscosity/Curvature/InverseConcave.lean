@@ -102,6 +102,7 @@ theorem andrews_inverse_concavity {n : ℕ} {Γ : CurvatureCone n}
     ring
   linarith
 
+set_option linter.unusedVariables.analyzeTactics true in
 /-- **Power-`k` Inverse Concavity Inequality (used in Bryan–Ivaki–Scheuer Theorem 2.4, Eq. (2.14))**:
 If `Ψ` satisfies Andrews' inequality Eq. (2.1) and `k ≥ 1`, then `σ = Ψ^k` satisfies:
 `σ^{ij,rs} η_{ij} η_{rs} + 2 σ^{ir} μ_j⁻¹ η_{ij}^2 ≥ ((k + 1) / k) * (σ^{ij} η_{ij})^2 / σ`. -/
@@ -112,6 +113,7 @@ theorem power_inverse_concavity {n : ℕ} {k : ℕ} (hk : 1 ≤ k)
     let σ1 := (k : ℝ) * Ψval ^ (k - 1) * S
     let σ2 := (k : ℝ) * Ψval ^ (k - 1) * Ψ2 + (k : ℝ) * ((k : ℝ) - 1) * Ψval ^ (k - 2) * S ^ 2
     σ2 ≥ (((k : ℝ) + 1) / (k : ℝ)) * (σ1 ^ 2 / σ) := by
+  clear n
   intro σ σ1 σ2
   by_cases hk1 : k = 1
   · subst hk1
