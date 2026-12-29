@@ -19,7 +19,7 @@ formalization:
   mathlib_rev: "v4.37.0"
   library: "CrtViscosity"
   library_modules: 35
-  source_lines: 22019
+  source_lines: 21915
   sorry_count: 0
   admit_count: 0
   custom_axioms: []
@@ -27,7 +27,7 @@ formalization:
     - "propext"
     - "Classical.choice"
     - "Quot.sound"
-  verification_command: "lake build CrtViscosity && lake env lean Verify.lean"
+  verification_command: "lake build CrtViscosity && lake env lean Verify.lean && lake env lean --run Replay.lean"
 
 results:
   - paper_ref: "Levi-Civita connection, geodesic normal coordinates & Codazzi Hessian bridge"

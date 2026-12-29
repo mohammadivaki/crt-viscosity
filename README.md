@@ -108,5 +108,8 @@ With [elan](https://github.com/leanprover/elan) installed, run the following com
 1. `lake exe cache get`
 2. `lake build CrtViscosity`
 3. `lake env lean Verify.lean`
+4. `lake env lean --run Replay.lean`
 
-The [toolchain](lean-toolchain) and [manifest](lake-manifest.json) pin Lean, mathlib, PaperLib and TauCeti. The 35 library modules and [Verify.lean](Verify.lean) contain 22,019 lines of Lean. The audit lists 75 declarations. The only reported axioms are `propext`, `Classical.choice` and `Quot.sound`. The library contains no `sorry`, `admit` or custom axioms.
+The [toolchain](lean-toolchain) and [manifest](lake-manifest.json) pin Lean, mathlib, PaperLib and TauCeti. The 35 library modules contain 21,915 lines of Lean. [Verify.lean](Verify.lean) checks all project declarations for incomplete proofs and unexpected axioms. It also lists the axiom dependencies of 75 declarations. The only reported axioms are `propext`, `Classical.choice` and `Quot.sound`. The library contains no `sorry`, `admit` or custom axioms.
+
+[Replay.lean](Replay.lean) rechecks the project declarations in Lean’s kernel over the external imports.
