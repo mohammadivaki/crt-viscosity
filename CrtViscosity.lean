@@ -5,6 +5,7 @@ import CrtViscosity.Geometry.RiemannianFramework
 import CrtViscosity.Geometry.SubtraceViscosity
 import CrtViscosity.CRT.NonHomogeneousCRT
 import CrtViscosity.Curvature.InverseConcave
+import CrtViscosity.CRT.GuanMa
 import CrtViscosity.Geometry.ConcreteInstances
 import CrtViscosity.Applications.ConstantRankApps
 import CrtViscosity.Geometry.RiemannianBridge

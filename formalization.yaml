@@ -18,8 +18,8 @@ formalization:
   tauceti_rev: "v4.37.0"
   mathlib_rev: "v4.37.0"
   library: "CrtViscosity"
-  library_modules: 35
-  source_lines: 21941
+  library_modules: 36
+  source_lines: 22332
   sorry_count: 0
   admit_count: 0
   custom_axioms: []
@@ -111,6 +111,14 @@ results:
       - "CrtViscosity.theorem_1_2_full_rank_riemannian"
       - "CrtViscosity.theorem_1_2_homogeneous_crt"
     file: "CrtViscosity/CRT/IntrinsicCRT.lean"
+  - paper_ref: "Theorem 1.1 (smallest eigenvalue, p. 2)"
+    declarations:
+      - "CrtViscosity.guan_ma_commute_eq"
+      - "CrtViscosity.guan_ma_lower_support"
+      - "CrtViscosity.guan_ma_complement"
+      - "CrtViscosity.guan_ma_inverse_concavity"
+      - "CrtViscosity.guan_ma_positive_of_minimum"
+    file: "CrtViscosity/CRT/GuanMa.lean"
   - paper_ref: "Theorem 1.1 (Guan-Ma full rank theorem on RoundSphere n)"
     declarations:
       - "CrtViscosity.theorem_1_1_guan_ma_sphere"

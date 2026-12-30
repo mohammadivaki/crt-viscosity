@@ -33,7 +33,7 @@ Lean 4 (`v4.37.0`) formalization of *Constant rank theorems for curvature proble
 <details>
 <summary>Main declarations and hypotheses</summary>
 
-- [Theorem 1.1](CrtViscosity/Applications/SpaceformApps.lean). Guan–Ma’s full rank theorem (`[Guan2003a, Thm. 1.2]`) for $\sigma_k(\nabla^2 s+s g)=\phi$ on `RoundSphere n`. `theorem_1_1_guan_ma_sphere`.
+- [Theorem 1.1](CrtViscosity/Applications/SpaceformApps.lean). Guan–Ma’s full rank theorem (`[Guan2003a, Thm. 1.2]`) for $\sigma_k(\nabla^2 s+s g)=\phi$ on `RoundSphere n`. `theorem_1_1_guan_ma_sphere`. Following [p. 2](https://arxiv.org/pdf/2012.03867v2#page=2), we [commute covariant derivatives](CrtViscosity/CRT/GuanMa.lean) and test the smallest eigenvalue $\lambda_1$ from below. We use inverse concavity on the orthogonal complement of the first eigenspace and Lemma 3.1 to estimate the terms in $\Lambda$. The strong maximum principle applies to $\lambda_1$. At a minimum of $s$ we have $\lambda_1>0$.
 - [Theorem 1.2](CrtViscosity/CRT/IntrinsicCRT.lean). The homogeneous constant rank and full rank theorems (`[CGM07, Thm. 1.4]`) for smooth inverse-concave $\Psi$ and Codazzi tensors $\alpha$. `theorem_1_2_homogeneous_crt_riemannian`, `theorem_1_2_full_rank_riemannian`.
 - [Theorem 1.6](CrtViscosity/CRT/SmoothCRT.lean). The nonhomogeneous constant rank theorem for a smooth pointwise curvature function. `theorem_1_6_nonhomogeneous_crt_riemannian`.
 
@@ -110,6 +110,6 @@ With [elan](https://github.com/leanprover/elan) installed, run the following com
 3. `lake env lean Verify.lean`
 4. `lake env lean --run Replay.lean`
 
-The [toolchain](lean-toolchain) and [manifest](lake-manifest.json) pin Lean, mathlib, PaperLib and TauCeti. The 35 library modules contain 21,941 lines of Lean. [Verify.lean](Verify.lean) checks all project declarations for incomplete proofs and unexpected axioms. It also lists the axiom dependencies of 75 declarations. The only reported axioms are `propext`, `Classical.choice` and `Quot.sound`. The library contains no `sorry`, `admit` or custom axioms.
+The [toolchain](lean-toolchain) and [manifest](lake-manifest.json) pin Lean, mathlib, PaperLib and TauCeti. The 36 library modules contain 22,332 lines of Lean. [Verify.lean](Verify.lean) checks all project declarations for incomplete proofs and unexpected axioms. It checks that both proofs of Theorem 1.1 use the smallest eigenvalue argument and lists the axiom dependencies of 75 declarations. The only reported axioms are `propext`, `Classical.choice` and `Quot.sound`. The library contains no `sorry`, `admit` or custom axioms.
 
 [Replay.lean](Replay.lean) rechecks the project declarations in Lean’s kernel over the external imports.

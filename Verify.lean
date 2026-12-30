@@ -66,6 +66,57 @@ run_cmd do
   for m in sources do
     unless (env.getModuleIdx? m).isSome do logError m!"Source module {m} was not imported"
 
+private def inProject (env : Environment) (n : Name) : Bool :=
+  match env.getModuleIdxFor? n with
+  | none => false
+  | some i =>
+    let m := env.header.moduleNames[i.toNat]!
+    isProjectModule m
+
+/- Follow constants occurring in proof terms, including private results. -/
+private partial def proofTerms (env : Environment) (n : Name)
+    (seen : NameSet := {}) : NameSet := Id.run do
+  if seen.contains n || !inProject env n then return seen
+  let some ci := env.find? n | return seen
+  let mut result := seen.insert n
+  if let some term := ci.value? true then
+    for d in term.getUsedConstants do
+      result := proofTerms env d result
+  return result
+
+/- Both versions of Theorem 1.1 must use the direct proof on page 2. -/
+run_cmd do
+  let env ← getEnv
+  let common := [
+    `CrtViscosity.guan_ma_positive_of_minimum, `CrtViscosity.guan_ma_commute_eq,
+    `CrtViscosity.codazzi_commute_rot, `CrtViscosity.guan_ma_lower_support,
+    `CrtViscosity.lemma_3_1_bcd, `CrtViscosity.guan_ma_complement,
+    `CrtViscosity.guan_ma_inverse_concavity, `CrtViscosity.andrews_inverse_concavity,
+    `CrtViscosity.phi_inverse_concave_limit, `CrtViscosity.inv_hess_identity,
+    `CrtViscosity.viscosity_smp_manifold]
+  let sphere := [
+    `CrtViscosity.isLeviCivitaCodazzi_hessianAddMetric, `CrtViscosity.elemSymmRootCurvatureFn,
+    `CrtViscosity.smooth_homogeneous_pde_derivs, `CrtViscosity.smooth_homogeneous_local_bounds,
+    `CrtViscosity.roundSphere_riemannCurvatureTensor, `CrtViscosity.hessian_inv_eq,
+    `CrtViscosity.exists_posDef_hessianAddMetric_of_compact]
+  let excluded := [
+    `CrtViscosity.theorem_1_2_full_rank_riemannian, `CrtViscosity.theorem_1_2_homogeneous_crt,
+    `CrtViscosity.theorem_1_2_homogeneous_crt_riemannian,
+    `CrtViscosity.theorem_2_2_sphere_full_rank, `CrtViscosity.theorem_2_2_lp_christoffel_minkowski,
+    `CrtViscosity.theorem_1_5_nonhomogeneous_crt_core,
+    `CrtViscosity.theorem_3_4_viscosity_inequality_core, `CrtViscosity.posDef_everywhere_of_const_ker]
+  for (target, extra) in [
+      (`CrtViscosity.theorem_1_1_guan_ma_sphere, sphere),
+      (`CrtViscosity.theorem_1_1_guan_ma_christoffel_minkowski,
+        [`CrtViscosity.exists_posDef_of_compact_sphere_hess])] do
+    let used := proofTerms env target
+    for n in common ++ extra do
+      unless used.contains n do throwError "{target} no longer uses {n}"
+    for n in excluded do
+      unless (env.find? n).isSome do throwError "Unknown declaration {n} in the exclusion list"
+      if used.contains n then throwError "Unexpected dependence of {target} on {n}"
+    logInfo m!"Checked the direct smallest-eigenvalue proof of {target}."
+
 open CrtViscosity
 
 -- Core linear algebra, viscosity SMP, and coordinate-level CRT engine

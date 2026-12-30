@@ -302,7 +302,7 @@ private theorem continuousAt_finset_sum_zero {ι : Type*} (s : Finset ι) (f : �
 
 /-- Limit form of `Φ`-inverse concavity on `A + ε I` as `ε → 0⁺` for a symmetric matrix `η`
 supported on indices `j ≥ Dm` where `lam j > 0`. -/
-private theorem phi_inverse_concave_limit {M : Type*} [TopologicalSpace M] {n : ℕ}
+theorem phi_inverse_concave_limit {M : Type*} [TopologicalSpace M] {n : ℕ}
     {RM : RiemannianManifold M n} {Γ : CurvatureCone n}
     (F : PointwiseCurvatureCore RM Γ)
     (A Q : Matrix (Fin n) (Fin n) ℝ) (hA : A.IsHermitian) (hadm : sortedEig hA ∈ Γ.carrier)

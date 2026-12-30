@@ -235,4 +235,80 @@ theorem inv_hess_identity {f f1 f2 τ : ℝ} (hf : f ≠ 0) :
   field_simp [hf]
   ring
 
+/-- Outer square `c * A_{ab} * A_{cd}` under `rotTensor4`. -/
+theorem rotTensor4_outer_sq {n : ℕ} (Q A : Matrix (Fin n) (Fin n) ℝ) (c : ℝ) (i j r s : Fin n) :
+    rotTensor4 Q (fun a b u v => c * A a b * A u v) i j r s =
+      c * rotMat Q A i j * rotMat Q A r s := by
+  simp only [rotTensor4, rotMat_apply]
+  have h1 : c * (∑ p, ∑ q, Q p i * Q q j * A p q) = ∑ p, ∑ q, c * (Q p i * Q q j * A p q) := by
+    simp_rw [Finset.mul_sum]
+  rw [h1, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun p _ => ?_
+  rw [Finset.sum_mul]
+  refine Finset.sum_congr rfl fun q _ => ?_
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun u _ => ?_
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun v _ => by ring
+
+/-- Contraction of an outer square `c * M_{ij} * M_{rs}` with `η_{ij} * η_{rs}`. -/
+theorem sum4_outer_sq {n : ℕ} (M η : Fin n → Fin n → ℝ) (c : ℝ) :
+    ∑ i, ∑ j, ∑ r, ∑ s, c * M i j * M r s * η i j * η r s =
+      c * (∑ i, ∑ j, M i j * η i j) ^ 2 := by
+  symm
+  rw [sq, Finset.sum_mul, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [Finset.sum_mul, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [Finset.mul_sum, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun r _ => ?_
+  rw [Finset.mul_sum, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun s _ => by ring
+
+/-- Andrews’ inequality in the orthonormal frame for the equation Ψ(A) = f(x). -/
+noncomputable def mkHomogeneousCore {M : Type*} [TopologicalSpace M] {n : ℕ}
+    (RM : RiemannianManifold M n) (Γ : CurvatureCone n)
+    (Ψ : HomogeneousCurvatureFn n Γ)
+    (f : M → ℝ) (df : M → Fin n → ℝ) (d2f : M → Fin n → Fin n → ℝ)
+    : PointwiseCurvatureCore RM Γ where
+  val A x := Ψ.val A - f x
+  dA A _ := Ψ.dA A
+  d2A A _ := Ψ.d2A A
+  dx _ x := fun k => -(df x k)
+  dxdA _ _ := fun _ _ _ => 0
+  d2x _ x := fun k l => -(d2f x k l)
+  Phi A _ := fun i j r s => (2 / Ψ.val A) * Ψ.dA A i j * Ψ.dA A r s
+  dA_symm A _ := Ψ.dA_symm A
+  strictly_elliptic A hA _ hadm := Ψ.strictly_elliptic A hA hadm
+  dA_diag_in_eigenframe A Q _ lam hQ hQ' hdiag := Ψ.dA_diag_in_eigenframe A Q lam hQ hQ' hdiag
+  dA_cont_eps A hA hadm _ := Ψ.dA_cont_eps A hA hadm
+  d2A_cont_eps A hA hadm _ := Ψ.d2A_cont_eps A hA hadm
+  Phi_cont_eps A hA hadm _ i j r s := by
+    have hval := Ψ.val_cont_eps A hA hadm
+    have hne : Ψ.val (A + (0 : ℝ) • (1 : Matrix (Fin n) (Fin n) ℝ)) ≠ 0 := by
+      simpa using ne_of_gt (Ψ.pos A hA hadm)
+    have hdiv : ContinuousAt (fun ε : ℝ => 2 / Ψ.val (A + ε • (1 : Matrix (Fin n) (Fin n) ℝ))) 0 :=
+      continuousAt_const.div hval hne
+    exact (hdiv.mul (Ψ.dA_cont_eps A hA hadm i j)).mul (Ψ.dA_cont_eps A hA hadm r s)
+  phi_inverse_concave B Q _ μ hQ hQ' hdiag hμ η hη := by
+    have hB : B.IsHermitian := by
+      have hB_eq : B = Q * Matrix.diagonal μ * Qᵀ := by
+        calc
+          B = 1 * B * 1 := by simp
+          _ = (Q * Qᵀ) * B * (Q * Qᵀ) := by rw [hQ']
+          _ = Q * (Qᵀ * B * Q) * Qᵀ := by simp [Matrix.mul_assoc]
+          _ = Q * Matrix.diagonal μ * Qᵀ := by rw [← rotMat, hdiag]
+      rw [hB_eq, Matrix.IsHermitian, Matrix.conjTranspose_eq_transpose_of_trivial,
+        Matrix.transpose_mul, Matrix.transpose_mul, Matrix.transpose_transpose,
+        Matrix.diagonal_transpose, Matrix.mul_assoc]
+    have hand := andrews_inverse_concavity Ψ B Q hB μ hQ hQ' hdiag hμ η hη
+    have hPhi_eq :
+        ∑ i, ∑ j, ∑ r, ∑ s,
+          rotTensor4 Q (fun a b c d => (2 / Ψ.val B) * Ψ.dA B a b * Ψ.dA B c d) i j r s * η i j * η r s =
+        (2 / Ψ.val B) * (∑ i, ∑ j, rotMat Q (Ψ.dA B) i j * η i j) ^ 2 := by
+      simp_rw [rotTensor4_outer_sq]
+      exact sum4_outer_sq (rotMat Q (Ψ.dA B)) η (2 / Ψ.val B)
+    rw [hPhi_eq]
+    exact hand
+
 end CrtViscosity

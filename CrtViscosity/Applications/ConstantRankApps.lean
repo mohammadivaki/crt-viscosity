@@ -1,5 +1,5 @@
-import CrtViscosity.Curvature.InverseConcave
-import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import CrtViscosity.CRT.GuanMa
+import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 
 open scoped BigOperators Matrix RealInnerProductSpace Topology
 
@@ -145,36 +145,6 @@ theorem rotTensor4_const_mul {n : ℕ} (Q : Matrix (Fin n) (Fin n) ℝ) (c : ℝ
   refine Finset.sum_congr rfl fun p _ => Finset.sum_congr rfl fun q _ =>
     Finset.sum_congr rfl fun u _ => Finset.sum_congr rfl fun v _ => by ring
 
-/-- Outer square `c * A_{ab} * A_{cd}` under `rotTensor4`. -/
-theorem rotTensor4_outer_sq {n : ℕ} (Q A : Matrix (Fin n) (Fin n) ℝ) (c : ℝ) (i j r s : Fin n) :
-    rotTensor4 Q (fun a b u v => c * A a b * A u v) i j r s =
-      c * rotMat Q A i j * rotMat Q A r s := by
-  simp only [rotTensor4, rotMat_apply]
-  have h1 : c * (∑ p, ∑ q, Q p i * Q q j * A p q) = ∑ p, ∑ q, c * (Q p i * Q q j * A p q) := by
-    simp_rw [Finset.mul_sum]
-  rw [h1, Finset.sum_mul]
-  refine Finset.sum_congr rfl fun p _ => ?_
-  rw [Finset.sum_mul]
-  refine Finset.sum_congr rfl fun q _ => ?_
-  rw [Finset.mul_sum]
-  refine Finset.sum_congr rfl fun u _ => ?_
-  rw [Finset.mul_sum]
-  refine Finset.sum_congr rfl fun v _ => by ring
-
-/-- Contraction of an outer square `c * M_{ij} * M_{rs}` with `η_{ij} * η_{rs}`. -/
-theorem sum4_outer_sq {n : ℕ} (M η : Fin n → Fin n → ℝ) (c : ℝ) :
-    ∑ i, ∑ j, ∑ r, ∑ s, c * M i j * M r s * η i j * η r s =
-      c * (∑ i, ∑ j, M i j * η i j) ^ 2 := by
-  symm
-  rw [sq, Finset.sum_mul, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [Finset.sum_mul, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  rw [Finset.mul_sum, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun r _ => ?_
-  rw [Finset.mul_sum, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun s _ => by ring
-
 /-- Pulling a finite sum outside a 4-fold sum over `Fin n`. -/
 theorem sum4_finset_sum {n : ℕ} {ι : Type*} (s : Finset ι)
     (f : ι → Fin n → Fin n → Fin n → Fin n → ℝ) :
@@ -233,50 +203,12 @@ noncomputable def mkHomogeneousF {M : Type*} [TopologicalSpace M] {n : ℕ}
         (∑ i, ∑ j, rotMat Q (Ψ.dA (α.val x)) i j * rotTensor4 Q (α.deriv2 x) i j k k) -
         rotMat Q (Matrix.of (d2f x)) k k = 0) :
     PointwiseCurvatureFn RM Γ where
-  val A x := Ψ.val A - f x
-  dA A _ := Ψ.dA A
-  d2A A _ := Ψ.d2A A
-  dx _ x := fun k => -(df x k)
-  dxdA _ _ := fun _ _ _ => 0
-  d2x _ x := fun k l => -(d2f x k l)
-  Phi A _ := fun i j r s => (2 / Ψ.val A) * Ψ.dA A i j * Ψ.dA A r s
-  dA_symm A _ := Ψ.dA_symm A
-  strictly_elliptic A hA _ hadm := Ψ.strictly_elliptic A hA hadm
-  dA_diag_in_eigenframe A Q _ lam hQ hQ' hdiag := Ψ.dA_diag_in_eigenframe A Q lam hQ hQ' hdiag
-  dA_cont_eps A hA hadm _ := Ψ.dA_cont_eps A hA hadm
-  d2A_cont_eps A hA hadm _ := Ψ.d2A_cont_eps A hA hadm
-  Phi_cont_eps A hA hadm _ i j r s := by
-    have hval := Ψ.val_cont_eps A hA hadm
-    have hne : Ψ.val (A + (0 : ℝ) • (1 : Matrix (Fin n) (Fin n) ℝ)) ≠ 0 := by
-      simpa using ne_of_gt (Ψ.pos A hA hadm)
-    have hdiv : ContinuousAt (fun ε : ℝ => 2 / Ψ.val (A + ε • (1 : Matrix (Fin n) (Fin n) ℝ))) 0 :=
-      continuousAt_const.div hval hne
-    exact (hdiv.mul (Ψ.dA_cont_eps A hA hadm i j)).mul (Ψ.dA_cont_eps A hA hadm r s)
+  toPointwiseCurvatureCore := mkHomogeneousCore RM Γ Ψ f df d2f
   local_bounds α hadm x₀ := by
     obtain ⟨U, hUo, hx₀, lamF, LamF, Mb, h1, h2, h3, hU⟩ := hlocal_bnds α hadm x₀
     refine ⟨U, hUo, hx₀, lamF, LamF, Mb, h1, h2, h3, fun x hx => ?_⟩
     obtain ⟨a1, a2, a3, a4, a5, a6⟩ := hU x hx
-    exact ⟨a1, a2, a3, a4, fun _ _ _ => by simpa using h3, a5, a6⟩
-  phi_inverse_concave B Q _ μ hQ hQ' hdiag hμ η hη := by
-    have hB : B.IsHermitian := by
-      have hB_eq : B = Q * Matrix.diagonal μ * Qᵀ := by
-        calc
-          B = 1 * B * 1 := by simp
-          _ = (Q * Qᵀ) * B * (Q * Qᵀ) := by rw [hQ']
-          _ = Q * (Qᵀ * B * Q) * Qᵀ := by simp [Matrix.mul_assoc]
-          _ = Q * Matrix.diagonal μ * Qᵀ := by rw [← rotMat, hdiag]
-      rw [hB_eq, Matrix.IsHermitian, Matrix.conjTranspose_eq_transpose_of_trivial,
-        Matrix.transpose_mul, Matrix.transpose_mul, Matrix.transpose_transpose,
-        Matrix.diagonal_transpose, Matrix.mul_assoc]
-    have hand := andrews_inverse_concavity Ψ B Q hB μ hQ hQ' hdiag hμ η hη
-    have hPhi_eq :
-        ∑ i, ∑ j, ∑ r, ∑ s,
-          rotTensor4 Q (fun a b c d => (2 / Ψ.val B) * Ψ.dA B a b * Ψ.dA B c d) i j r s * η i j * η r s =
-        (2 / Ψ.val B) * (∑ i, ∑ j, rotMat Q (Ψ.dA B) i j * η i j) ^ 2 := by
-      simp_rw [rotTensor4_outer_sq]
-      exact sum4_outer_sq (rotMat Q (Ψ.dA B)) η (2 / Ψ.val B)
-    rw [hPhi_eq]
-    exact hand
+    exact ⟨a1, a2, a3, a4, fun _ _ _ => by simpa [mkHomogeneousCore] using h3, a5, a6⟩
   pde_deriv2 α hpde x Q hQ hQ' k := by
     have h := hpde_d2 α hpde x Q hQ hQ' k
     have hdxdA0 : ∀ i j : Fin n, rotTensor3 Q (fun _ _ _ => (0 : ℝ)) k i j = 0 := fun i j => by
@@ -284,6 +216,7 @@ noncomputable def mkHomogeneousF {M : Type*} [TopologicalSpace M] {n : ℕ}
     have hd2x_neg : rotMat Q (Matrix.of fun a b => -(d2f x a b)) k k =
         -rotMat Q (Matrix.of (d2f x)) k k := by
       simp only [rotMat_apply, Matrix.of_apply, mul_neg, Finset.sum_neg_distrib]
+    dsimp only [mkHomogeneousCore]
     simp_rw [hdxdA0, zero_mul, Finset.sum_const_zero, mul_zero, add_zero, hd2x_neg]
     linarith
 
@@ -396,10 +329,10 @@ private theorem omegaF_mkHomogeneousF_eval {M : Type*} [TopologicalSpace M] {n :
       hpde_d1_m, div_eq_mul_inv]
   have hd2x_val : rotMat Q (Matrix.of (F.d2x (α.val x) x)) m m =
       -rotMat Q (Matrix.of (d2f x)) m m := by
-    simp only [F, mkHomogeneousF, rotMat_apply, Matrix.of_apply, mul_neg, Finset.sum_neg_distrib]
+    simp only [F, mkHomogeneousF, mkHomogeneousCore, rotMat_apply, Matrix.of_apply, mul_neg, Finset.sum_neg_distrib]
   have hdxdA_val : ∑ i, ∑ j, rotTensor3 Q (F.dxdA (α.val x) x) m i j *
       rotTensor3 Q (α.deriv1 x) i j m = 0 := by
-    simp [F, mkHomogeneousF, rotTensor3]
+    simp [F, mkHomogeneousF, mkHomogeneousCore, rotTensor3]
   have hcurv_eq :
       ∑ i, ∑ j, ∑ p, rotMat Q (F.dA (α.val x) x) i j * rotMat Q (α.val x) p i *
         rotTensor4 Q (RM.Rm x) p m j m =
@@ -407,7 +340,7 @@ private theorem omegaF_mkHomogeneousF_eval {M : Type*} [TopologicalSpace M] {n :
     refine Finset.sum_congr rfl fun i _ => ?_
     rw [Finset.sum_eq_single i]
     · rw [hdiag, Finset.sum_eq_single i]
-      · simp [F, mkHomogeneousF]
+      · simp [F, mkHomogeneousF, mkHomogeneousCore]
       · intro p _ hp; simp [hp]
       · intro h; exact (h (Finset.mem_univ i)).elim
     · intro j _ hj
@@ -474,7 +407,7 @@ theorem theorem_1_2_homogeneous_crt {M : Type*} [TopologicalSpace M] [ConnectedS
       Module.finrank ℝ (LinearMap.ker (Matrix.toEuclideanLin (α.val x))) =
       Module.finrank ℝ (LinearMap.ker (Matrix.toEuclideanLin (α.val y))) := by
   let F := mkHomogeneousF RM Γ Ψ f df d2f hlocal_bnds hpde_d2
-  refine theorem_1_5_nonhomogeneous_crt F α hcod hpsd hadm (fun x => by simp [F, mkHomogeneousF, hpde x]) ?_
+  refine theorem_1_5_nonhomogeneous_crt F α hcod hpsd hadm (fun x => by simp [F, mkHomogeneousF, mkHomogeneousCore, hpde x]) ?_
   intro x₀
   obtain ⟨U₁, hU₁o, hx₀₁, lamF, LamF, Mb, hlamF, hLamF, hMb, hU₁⟩ := hlocal_bnds α hadm x₀
   obtain ⟨U₂, hU₂o, hx₀₂, Mτ, hMτ, hU₂⟩ := hτ_loc_bnd x₀
@@ -679,7 +612,7 @@ theorem theorem_2_2_lp_christoffel_minkowski {M : Type*} [TopologicalSpace M] [C
     lp_cm_pde_equiv hk (hs_pos x) (hφ_pos x) (Ψ.pos (α.val x) (α.val_symm x) (hadm x)) (hpde x)
   let F := mkHomogeneousF RM Γ Ψ (lpCmRHS k p φ s) df d2f hlocal_bnds hpde_d2
   refine theorem_1_5_nonhomogeneous_crt F α hcod hpsd hadm
-    (fun x => by simp [F, mkHomogeneousF, hpde_f x]) ?_
+    (fun x => by simp [F, mkHomogeneousF, mkHomogeneousCore, hpde_f x]) ?_
   intro x₀
   obtain ⟨U₁, hU₁o, hx₀₁, lamF, LamF, Mb, hlamF, hLamF, hMb, hU₁⟩ := hlocal_bnds α hadm x₀
   have hfs_cont : Continuous (fun x => lpCmRHS k p φ s x * (s x)⁻¹) := by
@@ -874,10 +807,8 @@ theorem theorem_2_2_sphere_full_rank {M : Type*} [TopologicalSpace M] [Connected
 /-! ## Theorem 1.1: Guan–Ma Full Rank Theorem for the Christoffel–Minkowski Problem -/
 
 /-- **Bryan–Ivaki–Scheuer Theorem 1.1 (`[Guan2003a, Thm. 1.2]`)**:
-On the compact connected unit sphere `(𝕊^n, g, ∇)`, suppose `1 ≤ k ≤ n - 1` and `0 < s, φ`
-satisfy `∇^2(φ^(-1/k)) + φ^(-1/k) g ≥ 0`, `0 ≤ r := ∇^2 s + s g ∈ Γ_k`, and `σ_k(r) = φ`
-(equivalently `Ψ(r)^k = φ` where `Ψ = σ_k^(1/k)` satisfies Assumption 2.1).
-Then `r` is **positive definite** everywhere on `𝕊^n`. -/
+In a local frame, write the equation as `Ψ(r)^k = φ`. The viscosity inequality for the
+smallest eigenvalue and positivity at a minimum of `s` imply `r > 0` everywhere. -/
 theorem theorem_1_1_guan_ma_christoffel_minkowski {M : Type*} [TopologicalSpace M]
     [ConnectedSpace M] [CompactSpace M] [Nonempty M]
     {n : ℕ} {RM : RiemannianManifold M n} {Γ : CurvatureCone n}
@@ -921,40 +852,18 @@ theorem theorem_1_1_guan_ma_christoffel_minkowski {M : Type*} [TopologicalSpace 
       0 ≤ -f⁻¹ ^ 2 * rotMat Q (Matrix.of (d2f x)) m m +
           2 * f⁻¹ ^ 3 * (rotVec Q (df x) m) ^ 2 + f⁻¹) :
     ∀ x : M, (α.val x).PosDef := by
-  have hk_ne : (k : ℝ) ≠ 0 := ne_of_gt (Nat.cast_pos.mpr (by omega))
-  have hq1 : ((1 : ℝ) + (k : ℝ) - 1) / (k : ℝ) = 1 := by field_simp [hk_ne]; ring
-  have hrhs_eq : ∀ x, lpCmRHS k 1 φ s x = (φ x) ^ ((1 : ℝ) / (k : ℝ)) := fun x => by
-    simp only [lpCmRHS, hq1, sub_self, Real.rpow_zero, mul_one]
-  refine theorem_2_2_sphere_full_rank Ψ hk (le_refl (1 : ℝ)) hsec s φ
-    hs_cont hφ_cont hs_pos hφ_pos (fun _ _ => 0) d2s hmin_hess df d2f α hcod hpsd hadm hα_eq
-    (fun x => by simpa using hpde x) df d2f
-    (fun x Q _ _ m => by dsimp only; rw [hq1]; simp)
-    (fun x Q _ _ m => by dsimp only; rw [hq1]; simp)
-    hpde_d1
-    (fun α' hα' x Q hQ hQ' m => hpde_d2 α' (fun z => by simpa [hrhs_eq z] using hα' z) x Q hQ hQ' m)
-    hlocal_bnds
-    (fun x Q hQ hQ' m => by
-      dsimp only
-      rw [hq1]
-      have hfpos : 0 < (φ x) ^ ((1 : ℝ) / (k : ℝ)) := Real.rpow_pos_of_pos (hφ_pos x) _
-      have hfne : (φ x) ^ ((1 : ℝ) / (k : ℝ)) ≠ 0 := ne_of_gt hfpos
-      have hv_eq : ((φ x) ^ ((1 : ℝ) / (k : ℝ))) ^ (-(1 / (1 : ℝ))) =
-          ((φ x) ^ ((1 : ℝ) / (k : ℝ)))⁻¹ := by
-        rw [div_one, Real.rpow_neg_one]
-      rw [hv_eq]
-      have h1 := hinv_conv x Q hQ hQ' m
-      dsimp only at h1
-      have halg : (1 : ℝ) * (-(1 / 1) * ((φ x) ^ ((1 : ℝ) / (k : ℝ)))⁻¹ *
-          (rotMat Q (Matrix.of (d2f x)) m m / (φ x) ^ ((1 : ℝ) / (k : ℝ))) +
-          (1 / 1) * (1 / 1 + 1) * ((φ x) ^ ((1 : ℝ) / (k : ℝ)))⁻¹ *
-            (rotVec Q (df x) m / (φ x) ^ ((1 : ℝ) / (k : ℝ))) ^ 2) +
-          ((φ x) ^ ((1 : ℝ) / (k : ℝ)))⁻¹ =
-          -((φ x) ^ ((1 : ℝ) / (k : ℝ)))⁻¹ ^ 2 * rotMat Q (Matrix.of (d2f x)) m m +
-          2 * ((φ x) ^ ((1 : ℝ) / (k : ℝ)))⁻¹ ^ 3 * (rotVec Q (df x) m) ^ 2 +
-          ((φ x) ^ ((1 : ℝ) / (k : ℝ)))⁻¹ := by
-        field_simp [hfne]
-        ring
-      linarith)
+  let f : ContinuousMap M ℝ := ⟨fun x => (φ x) ^ ((1 : ℝ) / (k : ℝ)),
+    hφ_cont.rpow_const (fun x => Or.inl (hφ_pos x).ne')⟩
+  have hf_pos : ∀ x, 0 < f x := fun x => Real.rpow_pos_of_pos (hφ_pos x) _
+  have hpde_f : ∀ x, Ψ.val (α.val x) = f x := by
+    intro x
+    have hpos := Ψ.pos (α.val x) (α.val_symm x) (hadm x)
+    change Ψ.val (α.val x) = (φ x) ^ ((1 : ℝ) / (k : ℝ))
+    rw [← hpde x, one_div, Real.pow_rpow_inv_natCast hpos.le (by omega)]
+  obtain ⟨y₀, hy₀⟩ := exists_posDef_of_compact_sphere_hess α s hs_cont hs_pos
+    (fun x => Matrix.of (d2s x)) hα_eq hmin_hess
+  exact guan_ma_positive_of_minimum Ψ α hcod hpsd hadm f hf_pos df d2f hpde_f hpde_d1
+    (hpde_d2 α (fun x => sub_eq_zero.mpr (hpde_f x))) (hlocal_bnds α hadm) hsec hinv_conv hy₀
 
 /-! ## Theorem 2.4: Non-Homogeneous Curvature Equation `∑_{k=1}^ℓ ψ_k σ_k = φ` on `𝕊^n` -/
 
@@ -1788,7 +1697,7 @@ theorem theorem_2_5_spaceform_hypersurface {M : Type*} [TopologicalSpace M] [Con
       Module.finrank ℝ (LinearMap.ker (Matrix.toEuclideanLin (h.val y))) := by
   let F := mkHomogeneousF RM Γ Ψ f df d2f hlocal_bnds hpde_d2
   refine theorem_1_5_nonhomogeneous_crt F h hcod hpsd hadm
-    (fun x => by simp [F, mkHomogeneousF, hpde x]) ?_
+    (fun x => by simp [F, mkHomogeneousF, mkHomogeneousCore, hpde x]) ?_
   intro x₀
   obtain ⟨U₁, hU₁o, hx₀₁, lamF, LamF, Mb, hlamF, hLamF, hMb, hU₁⟩ := hlocal_bnds h hadm x₀
   obtain ⟨U₂, hU₂o, hx₀₂, c_bis, hc_bis, hU₂⟩ := hbis6 x₀

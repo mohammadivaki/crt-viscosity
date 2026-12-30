@@ -309,6 +309,7 @@ theorem theorem_1_1_guan_ma_sphere {n k : ℕ} (hn : 2 ≤ n) (hk1 : 1 ≤ k) (h
       (fun x : RoundSphere n ↦ TangentSpace (𝓡 n) x) :=
     isContMDiffRiemannianBundle_one_of_inf (𝓡 n)
   let r := hessianAddMetricSection (𝓡 n) 1 hs_sm
+  -- The normalization Ψ(I) = n multiplies both sides of the equation on p. 2 by c.
   let Ψ := elemSymmRootCurvatureFn n k hk1 (by omega)
   let c : ℝ := elemSymmNormConst n k
   have hc_pos : 0 < c := elemSymmNormConst_pos hk1 (by omega)
@@ -344,10 +345,38 @@ theorem theorem_1_1_guan_ma_sphere {n k : ℕ} (hn : 2 ≤ n) (hk1 : 1 ≤ k) (h
     rw [hfac]
     exact mul_nonneg (le_of_lt (inv_pos.mpr hc_pos)) (hφ_conv x v)
   obtain ⟨y₀, hy₀⟩ := exists_posDef_hessianAddMetric_of_compact (𝓡 n) hs_sm hs_pos
-  exact theorem_1_2_full_rank_riemannian (𝓡 n) finrank_euclideanSpace_fin Ψ r hcod hpsd hadm
-    f hf_sm hf_pos hpde_f (fun _ => (1 : ℝ)) continuous_const
-    (fun x u v hu hv huv => le_of_eq (roundSphere_riemannCurvatureTensor x u v hu hv huv).symm)
-    hinv_conv hy₀
+  let RM := tauCetiRiemannianManifold (M := RoundSphere n) (𝓡 n) finrank_euclideanSpace_fin
+  let rT := r.toSmoothSymTensor (𝓡 n) finrank_euclideanSpace_fin
+  have hderiv := smooth_homogeneous_pde_derivs (𝓡 n) finrank_euclideanSpace_fin Ψ r hadm hf_sm hpde_f
+  have hpd : ∀ x, (rT.val x).PosDef := by
+    refine guan_ma_positive_of_minimum Ψ.toHomogeneousCurvatureFn rT
+      (hcod.toIsCodazzi (𝓡 n) finrank_euclideanSpace_fin)
+      (fun x => (r.posSemidef_val_iff (𝓡 n) finrank_euclideanSpace_fin x).mp (hpsd x))
+      hadm f hf_pos (RM.grad f) (RM.hess f) hpde_f
+      (fun x Q hQ hQ' m => (hderiv x hQ hQ' m).1)
+      (fun x Q hQ hQ' m => (hderiv x hQ hQ' m).2)
+      (smooth_homogeneous_local_bounds (𝓡 n) finrank_euclideanSpace_fin Ψ r hadm) ?_ ?_
+      ((r.posDef_val_iff (𝓡 n) finrank_euclideanSpace_fin y₀).mp hy₀)
+    · intro x Q hQ _ i m him
+      rw [rotTensor4_Rm_eq_riemannCurvatureTensor (𝓡 n) finrank_euclideanSpace_fin hQ i m]
+      let b := rotateBasis (tangentBasisAt (𝓡 n) finrank_euclideanSpace_fin x) Q hQ
+      have hb : ∀ j, ⟪b j, b j⟫_ℝ = 1 := fun j => by
+        rw [real_inner_self_eq_norm_sq, b.orthonormal.1 j, one_pow]
+      exact (roundSphere_riemannCurvatureTensor x (b i) (b m) (hb i) (hb m) (b.orthonormal.2 him)).ge
+    · intro x Q hQ _ m
+      let b := rotateBasis (tangentBasisAt (𝓡 n) finrank_euclideanSpace_fin x) Q hQ
+      let v := b m
+      have hv : ⟪v, v⟫_ℝ = 1 := by
+        rw [real_inner_self_eq_norm_sq, show ‖v‖ = 1 from b.orthonormal.1 m, one_pow]
+      have h := hinv_conv x v
+      rw [hessian_inv_eq (𝓡 n) ((hf_sm x).of_le (by simp)) (hf_pos x) v, hv, one_mul, mul_one] at h
+      change 0 ≤ -(f x)⁻¹ ^ 2 * rotMat Q (RM.hess f x) m m +
+        2 * (f x)⁻¹ ^ 3 * (rotVec Q (RM.grad f x) m) ^ 2 + (f x)⁻¹
+      unfold RM
+      rw [rotMat_hess_eq_hessian (𝓡 n) finrank_euclideanSpace_fin hQ m,
+        rotVec_grad_eq_mvfderiv (𝓡 n) finrank_euclideanSpace_fin hQ m]
+      exact h
+  exact fun x => (r.posDef_val_iff (𝓡 n) finrank_euclideanSpace_fin x).mpr (hpd x)
 
 /-! ## 4. Bryan–Ivaki–Scheuer Theorem 2.2 ($L_p$-Christoffel–Minkowski on `ℍ^n` and `𝕊^n`) -/
 
