@@ -105,7 +105,7 @@ Lean 4 (`v4.37.0`) formalization of *Constant rank theorems for curvature proble
 
 ### The eigenvalue difference in Theorem 3.4
 
-On [p. 17 of arXiv v2](https://arxiv.org/pdf/2012.03867v2#page=17), $\lambda_j-\lambda_k\geq\lambda_j$ should read $\lambda_j-\lambda_k\leq\lambda_j$. The preceding estimate has the correct sign.
+On [p. 17 of arXiv v2](https://arxiv.org/pdf/2012.03867v2#page=17) ([journal p. 15](https://link.springer.com/content/pdf/10.1007/s00526-023-02442-5.pdf#page=15)), $\lambda_j-\lambda_k\geq\lambda_j$ should read $\lambda_j-\lambda_k\leq\lambda_j$. The preceding estimate has the correct sign.
 
 ## Build and Verification
 
